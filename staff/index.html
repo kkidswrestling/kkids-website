@@ -360,6 +360,53 @@ a.btn.light { color: #fff; }
 .drill .dlist .sec { font-size: 18px; line-height: 1.45; }
 .drill .dlist .sec h3 { font-size: 14px; }
 .drill .dlist .sec li { margin: 6px 0; }
+.elim { max-width: 760px; margin: 0 auto; }
+body.elimrun .top { display: none; }
+.toast { pointer-events: none; }
+body.running .toast { bottom: auto; top: 14px; }
+.elclock { text-align: center; padding: 4px 0 10px; }
+.elper { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #c9c6c0; font-size: 14px; }
+.elfix { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.elfix button { background: none; border: 1px solid #55585d; color: #c9c6c0; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.elsides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.elside { background: #222428; border-radius: 12px; padding: 10px; border-top: 6px solid; text-align: center; min-width: 0; }
+.elside.red { border-color: #e0483e; } .elside.green { border-color: #2fa35f; }
+.elside.won { box-shadow: 0 0 0 2px var(--accent) inset; }
+.elnm { font-weight: 800; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; } .elnm small { display: block; font-weight: 600; font-size: 12px; color: #c9c6c0; margin-top: 2px; }
+.elsc { font-family: var(--font-display); font-weight: 800; font-size: clamp(56px, 16vw, 96px); line-height: 1; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.elbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.elbtns button { min-height: 48px; border-radius: 10px; border: 0; font-weight: 800; font-size: 17px; background: #fff; color: var(--ink); }
+.elside.red .elbtns button:not(.pen) { background: #e0483e; color: #fff; } .elside.green .elbtns button:not(.pen) { background: #2fa35f; color: #fff; }
+.elbtns button.pen { background: #3a3c40; color: #fff; font-size: 14px; }
+.elbtns button:active { transform: scale(.96); }
+.elacts { display: flex; gap: 10px; justify-content: center; margin: 14px 0 4px; flex-wrap: wrap; }
+.elacts .btn { min-height: 48px; flex: 1 1 140px; max-width: 260px; display: inline-flex; align-items: center; justify-content: center; }
+.eltf { margin: 12px 0 0; background: #3a2a12; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; text-align: center; font-weight: 700; }
+.eltf .btn { margin-left: 8px; }
+.elres { text-align: center; padding: 10px 0 14px; } .elres h2 { font-size: 22px; line-height: 1.25; margin: 4px 0 0; color: #fff; }
+.ellog, .ellineup { margin-top: 14px; color: var(--ink); }
+.ellog h3, .ellineup h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 6px; }
+.ellog ul { list-style: none; margin: 0; padding: 0; } .ellog li { display: flex; gap: 6px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .ellog li:last-child { border-bottom: 0; }
+.ellog li small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.ellog .red, .elist .red { color: #c7372e; font-weight: 800; } .ellog .green, .elist .green { color: #23864c; font-weight: 800; }
+.ellu { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.ellu small { display: block; color: var(--muted); font-size: 13px; }
+.elist { padding: 0; overflow: hidden; }
+.elrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.elrow:first-child { border-top: 0; }
+.eln { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; } .eln i { color: var(--muted); font-style: normal; font-size: 13px; }
+.els { font-size: 14px; color: var(--muted); text-align: right; } .els.live { color: var(--accent); font-weight: 800; } .els.done { color: var(--ink); font-weight: 700; }
+.elwt { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .elwt span { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.elmodal { width: min(480px, 100%); }
+.elmodal .stack { margin-top: 10px; } .elmodal select, .elmodal input { width: 100%; }
+.elred select { border-left: 6px solid #e0483e; } .elgreen select { border-left: 6px solid #2fa35f; }
+.perpick { display: flex; gap: 8px; margin-top: 4px; } .perpick button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-weight: 800; font-size: 16px; }
+.perpick button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.elmodal .btn.wide { width: 100%; min-height: 54px; }
+.elh { font-size: 14px; margin: 16px 0 6px; }
+.elwho { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .elwho button { min-height: 48px; border: 0; border-radius: 10px; color: #fff; font-weight: 800; font-size: 15px; padding: 6px; }
+.elwho .red { background: #e0483e; } .elwho .green { background: #2fa35f; }
+.hide { display: none !important; }
 .rctl .btn.big.on { background: #3a3c40; border-color: #55585d; color: #fff; }
 .rsub { color: #c9c6c0; font-size: 16px; min-height: 22px; }
 .segs { display: flex; gap: 3px; margin: 16px 0 12px; }
@@ -500,6 +547,7 @@ body.olon .toast { bottom: 84px; z-index: 61; }
       <a href="#today">Today</a>
       <a href="#weighin">Weigh-in</a>
       <a href="#matches">Matches</a>
+      <a href="#elims">Elims</a>
       <a href="#lifts">Lifts</a>
       <a href="#crossfit">CrossFit</a>
       <a href="#leaders">Leaders</a>
@@ -783,7 +831,7 @@ function ul(nodes, cls) {
 let renderQueued = false;
 function scheduleRender() {
   if (renderQueued) return; renderQueued = true;
-  requestAnimationFrame(() => { renderQueued = false; if (editing && route() === 'day-' + editing) return; const a = document.activeElement; if (a && a.closest && a.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { deferRender = true; return; } render(); });
+  requestAnimationFrame(() => { renderQueued = false; if (editing && route() === 'day-' + editing) return; if (route().startsWith('elim-') && elimSig() === lastElimSig) return; const a = document.activeElement; if (a && a.closest && a.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { deferRender = true; return; } render(); });
 }
 let deferRender = false;
 document.addEventListener('focusout', () => { if (deferRender && editing && route() === 'day-' + editing) { deferRender = false; return; } if (deferRender) { deferRender = false; setTimeout(() => { const a = document.activeElement; if (!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render(); else deferRender = true; }, 50); } });
@@ -793,15 +841,17 @@ function render() {
   if (!DATA) return;
   if (canEdit) applyClaudeRoster();
   const r = route();
-  const runLike = r.startsWith('run-') || r.startsWith('drill-');
+  const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
-  const tab = r.startsWith('drill-') ? (r.slice(6, 16) === nearest(practiceDates()) ? 'today' : 'season') : r.startsWith('day-') || r.startsWith('run-') ? (r.slice(4) === nearest(practiceDates()) ? 'today' : 'season') : r.startsWith('w-') ? 'roster' : r.startsWith('m-') ? 'matches' : r === 'weighsheet' ? 'weighin' : r === 'liftsheet' ? 'lifts' : r;
+  const tab = r === 'elims' || r.startsWith('elim-') ? 'elims' : r.startsWith('drill-') ? (r.slice(6, 16) === nearest(practiceDates()) ? 'today' : 'season') : r.startsWith('day-') || r.startsWith('run-') ? (r.slice(4) === nearest(practiceDates()) ? 'today' : 'season') : r.startsWith('w-') ? 'roster' : r.startsWith('m-') ? 'matches' : r === 'weighsheet' ? 'weighin' : r === 'liftsheet' ? 'lifts' : r;
   document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + tab ? 'page' : 'false'));
   const app = $('#app');
   if (r === 'today') { location.hash = 'day-' + nearest(practiceDates()); return; }
-  document.body.classList.toggle('running', runLike); document.documentElement.classList.toggle('running', runLike);
+  document.body.classList.toggle('running', runLike); document.body.classList.toggle('elimrun', r.startsWith('elim-')); document.documentElement.classList.toggle('running', runLike);
   if (r.startsWith('day-')) app.innerHTML = viewDay(r.slice(4));
   else if (r.startsWith('run-')) { app.innerHTML = viewRun(r.slice(4)); startRun(); }
+  else if (r === 'elims') app.innerHTML = viewElims();
+  else if (r.startsWith('elim-')) { app.innerHTML = viewElim(r.slice(5)); startRun(); }
   else if (r.startsWith('drill-')) { drillBack = r.slice(17); app.innerHTML = viewDrill(r.slice(6)); startRun(); }
   else if (r === 'weighin') app.innerHTML = viewWeighin();
   else if (r === 'weighsheet') app.innerHTML = viewWeighSheet();
@@ -1792,6 +1842,152 @@ function openNewEvent() {
   $('#ne-s').onclick = async () => { const t = $('#ne-t').value.trim(), d = $('#ne-d').value; if (!t || !d) { toast('Add a name and a date'); return; } const id = d + '-' + uid().slice(0, 4); const doc = { title: t, date: d, custom: true, bouts: [] }; closeLayer(); st.matches[id] = doc; await write('matches/' + id, doc); location.hash = 'm-' + id; };
 }
 
+/* ---------------- eliminations ---------------- */
+const ELIM_WTS = ['107', '114', '121', '127', '133', '139', '145', '152', '160', '172', '189', '215', '285'];
+const SIDE = { r: 'Red', g: 'Green' };
+const PTS = [['T3', 3, 'Takedown'], ['E1', 1, 'Escape'], ['R2', 2, 'Reversal'], ['NF2', 2, 'Near fall'], ['NF3', 3, 'Near fall'], ['NF4', 4, 'Near fall']];
+let elimDate = null, elimClk = {};
+try { elimClk = JSON.parse(localStorage.getItem('kk-elimclk') || '{}') || {}; } catch (e) { elimClk = {}; }
+function elimSaveClk() { try { localStorage.setItem('kk-elimclk', JSON.stringify(elimClk)); } catch (e) {} }
+function elimDoc(d) { return st.matches['elims-' + d] || null; }
+function elimBouts(d) { const m = elimDoc(d); return m && m.em ? Object.values(m.em).sort((a, b) => (parseFloat(a.wt) || 999) - (parseFloat(b.wt) || 999) || (a.n || 0) - (b.n || 0)) : []; }
+function elimDates() { const set = new Set([todayIso()]); Object.keys(st.matches).forEach(k => { if (/^elims-\d{4}-\d{2}-\d{2}$/.test(k) && elimBouts(k.slice(6)).length) set.add(k.slice(6)); }); return [...set].sort().reverse(); }
+function periods(b) { const p = +b.per || 120; return [['1st period', p], ['2nd period', p], ['3rd period', p], ['Sudden victory', 60], ['Tiebreaker 1', 30], ['Tiebreaker 2', 30], ['Sudden victory 2', 60], ['Ultimate tiebreaker', 30]]; }
+function elimScore(b) { const sc = { r: 0, g: 0 }, stall = { r: 0, g: 0 }, pen = { r: 0, g: 0 }; (b.ev || []).forEach(e => { sc[e.s] += +e.p || 0; if (e.k === 'Stall') stall[e.off] = (stall[e.off] || 0) + 1; if (e.k === 'Pen' && e.off) pen[e.off] = (pen[e.off] || 0) + 1; }); return { sc, stall, pen }; }
+function clkOf(b) { const c = elimClk[b.id] || { pi: +b.pi || 0, left: null, on: false, t0: 0 }; const per = periods(b)[c.pi] || periods(b)[0]; if (c.left === null || c.left === undefined) c.left = per[1]; let left = c.on ? c.left - (Date.now() - c.t0) / 1000 : c.left; if (left < 0) left = 0; return { c, left, per }; }
+function elapsedAt(b, pi, left) { const ps = periods(b); let t = 0; for (let i = 0; i < pi; i++) t += ps[i][1]; return t + (ps[pi][1] - left); }
+function mmss(x) { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+function lastName(id) { return rosterName(id).split(' ').slice(-1)[0]; }
+function resLine(b) { const r = b.res; if (!r) return ''; const W = rosterName(b[r.w]), L = rosterName(b[r.w === 'r' ? 'g' : 'r']);
+  const how = { Decision: 'dec.', Major: 'maj. dec.', 'Tech fall': 'tech. fall', Fall: 'pinned', 'Inj. default': 'inj. default over', DQ: 'DQ over' }[r.how] || r.how;
+  return `${W} ${how} ${L}${r.how === 'Fall' ? ' (' + r.time + ')' : r.score && r.how !== 'Inj. default' && r.how !== 'DQ' ? ' ' + r.score : ''}${r.how === 'Tech fall' && r.time && r.time !== '0:00' ? ' (' + r.time + ')' : ''}`; }
+function shortRes(b) { const r = b.res; const how = { Decision: 'Dec.', Major: 'Maj. dec.', 'Tech fall': 'Tech fall', Fall: 'Fall', 'Inj. default': 'Inj. default', DQ: 'DQ' }[r.how] || r.how;
+  return `${lastName(b[r.w])} wins · ${how}${r.how === 'Fall' ? ' ' + r.time : r.how === 'Inj. default' || r.how === 'DQ' ? '' : ' ' + r.score}`; }
+function viewElims() {
+  const dates = elimDates(); if (!elimDate || !dates.includes(elimDate)) elimDate = dates.includes(todayIso()) ? todayIso() : dates[0];
+  const d = elimDate, bs = elimBouts(d);
+  let h = `<div class="pagehead"><div><h1>Eliminations</h1><p>Add a bout, pick the two wrestlers, then run the clock and score it.</p></div>${canEnter ? '<div class="right"><button class="btn primary big" data-act="el-add">+ Add a bout</button></div>' : ''}</div>`;
+  if (dates.length > 1) h += `<div class="toolbar"><select class="pick" id="elimdate" aria-label="Day">${dates.map(x => `<option value="${x}" ${x === d ? 'selected' : ''}>${esc(short(x))}${x === todayIso() ? ' · Today' : ''}</option>`).join('')}</select></div>`;
+  if (!bs.length) return h + `<div class="card empty"><h3>No bouts yet ${d === todayIso() ? 'today' : 'this day'}</h3><p class="muted">Tap “Add a bout” to set one up.</p>${canEnter ? '<button class="btn primary" data-act="el-add">+ Add a bout</button>' : ''}</div>`;
+  const byWt = {}; bs.forEach(b => { (byWt[b.wt || '—'] = byWt[b.wt || '—'] || []).push(b); });
+  for (const [wt, list] of Object.entries(byWt).sort((a, b) => (parseFloat(a[0]) || 999) - (parseFloat(b[0]) || 999))) {
+    const rec = {}; list.forEach(b => { if (!b.res) return; const w = b[b.res.w], l = b[b.res.w === 'r' ? 'g' : 'r']; (rec[w] = rec[w] || [0, 0])[0]++; (rec[l] = rec[l] || [0, 0])[1]++; });
+    const recTxt = Object.entries(rec).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1]).map(([id, x]) => `${esc(lastName(id))} ${x[0]}-${x[1]}`).join(' · ');
+    h += `<h2 class="sect elwt">${esc(wt === '—' ? 'No weight' : wt)}${recTxt ? `<span>${recTxt}</span>` : ''}</h2><div class="card elist">`;
+    h += list.map(b => { const { sc } = elimScore(b); const live = !b.res && (b.ev || []).length; const k = clkOf(b);
+      return `<a class="elrow" href="#elim-${d}-${esc(b.id)}"><span class="eln"><b class="red">${esc(rosterName(b.r))}</b><i>vs</i><b class="green">${esc(rosterName(b.g))}</b></span><span class="els ${b.res ? 'done' : live ? 'live' : ''}">${b.res ? esc(shortRes(b)) : live || k.c.on ? `${sc.r}-${sc.g} · ${esc(k.per[0])}` : 'Not started'}</span></a>`; }).join('');
+    h += '</div>';
+  }
+  return h;
+}
+function openElimAdd(pre) {
+  const r = roster().slice().sort((a, b) => a.name.split(' ').slice(-1)[0].localeCompare(b.name.split(' ').slice(-1)[0]));
+  const opt = sel => '<option value="">Pick a wrestler</option>' + r.map(x => `<option value="${x.id}" ${sel === x.id ? 'selected' : ''}>${esc(x.name)}${x.wt || x.level ? ' · ' + esc([x.wt, x.level].filter(Boolean).join(' ')) : ''}</option>`).join('');
+  const per = (pre && pre.per) || +localStorage.getItem('kk-elimper') || 120;
+  const wt0 = (pre && pre.wt) || '';
+  $('#layer').innerHTML = `<div class="scrim"><div class="modal elmodal" role="dialog" aria-modal="true" aria-labelledby="elt"><h2 id="elt">${pre ? 'Wrestle again' : 'Add a bout'}</h2>
+    <label class="stack">Weight<select id="el-wt"><option value="">Pick a weight</option>${ELIM_WTS.map(w => `<option ${w === wt0 ? 'selected' : ''}>${w}</option>`).join('')}<option value="other" ${wt0 && !ELIM_WTS.includes(wt0) ? 'selected' : ''}>Other…</option></select></label>
+    <input id="el-wto" class="${wt0 && !ELIM_WTS.includes(wt0) ? '' : 'hide'}" inputmode="numeric" placeholder="Weight" value="${esc(wt0 && !ELIM_WTS.includes(wt0) ? wt0 : '')}" style="margin-top:6px">
+    <label class="stack elred">Red<select id="el-r">${opt(pre && pre.r)}</select></label>
+    <label class="stack elgreen">Green<select id="el-g">${opt(pre && pre.g)}</select></label>
+    <div class="stack"><span class="lab">Period length</span><div class="perpick">${[120, 90, 60].map(x => `<button type="button" data-per="${x}" class="${x === per ? 'on' : ''}">${mmss(x)}</button>`).join('')}</div></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" data-close="1">Cancel</button><button class="btn primary" id="el-go">${pre ? 'Set it up' : 'Add bout'}</button></div></div></div>`;
+  let perV = per;
+  $('#el-wt').onchange = () => { $('#el-wto').classList.toggle('hide', $('#el-wt').value !== 'other'); if ($('#el-wt').value === 'other') $('#el-wto').focus(); };
+  $('#layer').querySelectorAll('[data-per]').forEach(bt => bt.onclick = () => { perV = +bt.dataset.per; $('#layer').querySelectorAll('[data-per]').forEach(x => x.classList.toggle('on', x === bt)); });
+  $('#el-go').onclick = async () => {
+    const wt = $('#el-wt').value === 'other' ? $('#el-wto').value.trim() : $('#el-wt').value; const rr = $('#el-r').value, gg = $('#el-g').value;
+    if (!rr || !gg) { toast('Pick both wrestlers'); return; } if (rr === gg) { toast('Pick two different wrestlers'); return; }
+    try { localStorage.setItem('kk-elimper', perV); } catch (e) {}
+    const d = elimDate || todayIso(); const b = { id: uid(), n: Date.now(), wt, r: rr, g: gg, per: perV, pi: 0, ev: [] };
+    closeLayer(); await patch('matches/elims-' + d, [[['elim'], true], [['date'], d], [['em', b.id], b]]); location.hash = 'elim-' + d + '-' + b.id;
+  };
+}
+let lastElimSig = '';
+function elimSig() { const r = route(); const m = elimDoc(r.slice(5, 15)); const b = m && m.em && m.em[r.slice(16)]; return r + '|' + JSON.stringify(b || null) + '|' + canEnter + '|' + JSON.stringify(st.roster); }
+function viewElim(arg) {
+  lastElimSig = elimSig();
+  const d = arg.slice(0, 10), id = arg.slice(11); elimDate = d; const m = elimDoc(d); const b = m && m.em && m.em[id];
+  if (!b) return '<div class="card empty"><h3>Bout not found</h3><a href="#elims">Back to eliminations</a></div>';
+  const { sc, stall, pen } = elimScore(b); const k = clkOf(b); const ps = periods(b); const done = !!b.res; const can = canEnter && !done;
+  const lead = Math.abs(sc.r - sc.g); const leader = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : '';
+  const side = x => `<div class="elside ${x === 'r' ? 'red' : 'green'} ${done && b.res.w === x ? 'won' : ''}"><div class="elnm">${esc(rosterName(b[x]))}<small>${SIDE[x]}${stall[x] ? ' · stall ' + stall[x] : ''}${pen[x] ? ' · penalty ' + pen[x] : ''}</small></div><div class="elsc">${sc[x]}</div>
+    ${can ? `<div class="elbtns">${PTS.map(q => `<button type="button" data-act="el-pt" data-s="${x}" data-k="${q[0]}" aria-label="${SIDE[x]} ${q[2]} ${q[1]}">${q[0]}</button>`).join('')}<button type="button" class="pen" data-act="el-pen" data-s="${x}" aria-label="Penalty on ${SIDE[x]}">Penalty</button><button type="button" class="pen" data-act="el-stall" data-s="${x}" aria-label="Stall call on ${SIDE[x]}">Stall</button></div>` : ''}</div>`;
+  let h = `<div class="run elim">
+    <div class="runtop"><a class="btn ghost light" href="#elims">← Eliminations</a><span class="rt">${esc(b.wt ? b.wt + ' · ' : '')}${esc(short(d))}</span></div>`;
+  if (!done) h += `<div class="elclock"><div class="elper">${esc(k.per[0])}</div><div class="rclock dclock ${k.left <= 0 ? 'over' : ''}" id="elclk">${mmss(k.left)}</div>
+      ${canEnter ? `<div class="rctl"><button class="btn primary big ${k.c.on ? 'on' : ''}" data-act="el-clk">${k.c.on ? 'Stop' : 'Start'}</button><button class="btn light" data-act="el-next" ${k.c.pi >= ps.length - 1 ? 'disabled' : ''}>Next period</button></div><div class="elfix"><button type="button" data-act="el-adj" data-d="-1">−1 sec</button><button type="button" data-act="el-adj" data-d="1">+1 sec</button><button type="button" data-act="el-reset">Reset period</button></div>` : ''}</div>`;
+  else h += `<div class="elres"><div class="eyebrow">Final</div><h2>${esc(resLine(b))}</h2></div>`;
+  h += `<div class="elsides">${side('r')}${side('g')}</div>`;
+  if (can && lead >= 15) h += `<div class="eltf">15-point lead: that's a tech fall. <button class="btn primary" data-act="el-end" data-how="Tech fall">End as tech fall</button></div>`;
+  if (can) h += `<div class="elacts"><button class="btn light" data-act="el-undo" ${(b.ev || []).length ? '' : 'disabled'}>Undo last</button><button class="btn primary" data-act="el-endmenu">End match</button></div>`;
+  if (done) {
+    const W = b[b.res.w], L = b[b.res.w === 'r' ? 'g' : 'r'];
+    h += `<div class="elacts">${canEnter ? `<button class="btn primary" data-act="el-again">Wrestle again</button><button class="btn light" data-act="el-reopen">Reopen bout</button>` : ''}<a class="btn light" href="#elims">All bouts</a></div>`;
+    if (canEdit && b.wt) {
+      const at = roster().filter(x => x.wt === b.wt && x.id !== W && x.id !== L);
+      const lvl = x => `<select class="lvlpick" data-wf="level" data-id="${x.id}" aria-label="Level for ${esc(x.name)}"><option value="" ${!x.level ? 'selected' : ''}>—</option><option ${x.level === 'Varsity' ? 'selected' : ''}>Varsity</option><option ${x.level === 'JV' ? 'selected' : ''}>JV</option></select>`;
+      const row = (id, tag) => { const x = st.roster[id] || {}; const here = x.wt === b.wt; return `<div class="ellu"><span><b>${esc(x.name || '')}</b><small>${tag}${here ? '' : x.wt ? ' · on the roster at ' + esc(x.wt) : ' · no weight on the roster'}</small></span>${here ? lvl(Object.assign({ id }, x)) : `<button class="btn" data-act="el-setwt" data-id="${id}">Put at ${esc(b.wt)}</button>`}</div>`; };
+      h += `<div class="card pad ellineup"><h3>Lineup at ${esc(b.wt)} (optional)</h3><p class="muted">Nothing changes on the roster unless you set it here.</p>${row(W, 'Won this bout')}${row(L, 'Lost this bout')}${at.map(x => row(x.id, 'Also at ' + esc(b.wt))).join('')}</div>`;
+    }
+  }
+  const ev = (b.ev || []).slice().reverse();
+  if (ev.length) h += `<div class="card pad ellog"><h3>Scoring</h3><ul>${ev.map(e => `<li>${e.k === 'Stall' && !e.p ? '' : `<span class="${e.s === 'r' ? 'red' : 'green'}">${esc(lastName(b[e.s]))}</span>`} ${esc(e.k === 'Stall' ? (e.p ? `+${e.p} (stall ${e.n} on ${lastName(b[e.off])})` : `stall warning on ${lastName(b[e.off])}`) : e.k === 'Pen' ? `+${e.p} (penalty ${e.n || 1} on ${e.off ? lastName(b[e.off]) : 'opponent'})` : e.k)}<small>${esc(periods(b)[e.pi] ? periods(b)[e.pi][0] : '')} · ${mmss(e.left)}</small></li>`).join('')}</ul></div>`;
+  if (canEnter && !done) h += `<p style="text-align:center;margin-top:14px"><button class="btn ghost light" data-act="el-del" style="color:#ff8a80">Delete this bout</button></p>`;
+  return h + '</div>';
+}
+function elimTick() { const el = $('#elclk'); if (!el) return; const r = route(); const d = r.slice(5, 15), id = r.slice(16); const m = elimDoc(d); const b = m && m.em && m.em[id]; if (!b) return; const k = clkOf(b);
+  el.textContent = mmss(k.left);
+  if (k.c.on && k.left <= 0) { k.c.on = false; k.c.left = 0; elimSaveClk(); el.classList.add('over'); try { navigator.vibrate && navigator.vibrate([300, 120, 300]); } catch (e) {} const bt = document.querySelector('[data-act="el-clk"]'); if (bt) { bt.textContent = 'Start'; bt.classList.remove('on'); } toast(k.per[0] + ' is over'); }
+}
+async function elimAct(act, t) {
+  const r = route(); const d = r.slice(5, 15), id = r.slice(16); const path = 'matches/elims-' + d;
+  if (act === 'el-add') { openElimAdd(); return; }
+  const m = elimDoc(d); const b = m && m.em && m.em[id]; if (!b) return;
+  const k = clkOf(b); const c = k.c; const ps = periods(b);
+  const setEv = ev => { b.ev = ev; return patch(path, [[['em', id, 'ev'], ev]]); };
+  const stamp = () => ({ pi: c.pi, left: Math.round(k.left), at: Date.now() });
+  if (act === 'el-clk') { if (c.on) { c.left = k.left; c.on = false; } else { if (k.left <= 0) { toast('Tap Next period first'); return; } c.left = k.left; c.t0 = Date.now(); c.on = true; } elimClk[id] = c; elimSaveClk(); render(); return; }
+  if (act === 'el-next') { c.pi = Math.min(ps.length - 1, c.pi + 1); c.left = ps[c.pi][1]; c.on = false; elimClk[id] = c; elimSaveClk(); b.pi = c.pi; render(); await patch(path, [[['em', id, 'pi'], c.pi]]); return; }
+  if (act === 'el-adj') { c.left = Math.max(0, Math.min(ps[c.pi][1], k.left + +t.dataset.d)); if (c.on) c.t0 = Date.now(); elimClk[id] = c; elimSaveClk(); elimTick(); return; }
+  if (act === 'el-reset') { c.left = ps[c.pi][1]; c.on = false; elimClk[id] = c; elimSaveClk(); render(); return; }
+  if (act === 'el-pt') { const q = PTS.find(x => x[0] === t.dataset.k); await setEv((b.ev || []).concat([Object.assign({ s: t.dataset.s, k: q[0], p: q[1] }, stamp())])); render(); return; }
+  if (act === 'el-pen') { const off = t.dataset.s, other = off === 'r' ? 'g' : 'r'; const n = elimScore(b).pen[off] + 1;
+    if (n >= 4) { if (confirm(`That's the 4th penalty on ${rosterName(b[off])}: disqualification. End the match as a DQ?`)) await elimEnd(b, path, 'DQ', other, k); return; }
+    await setEv((b.ev || []).concat([Object.assign({ s: other, k: 'Pen', p: [1, 1, 2][n - 1], n, off }, stamp())])); render(); return; }
+  if (act === 'el-stall') { const off = t.dataset.s, other = off === 'r' ? 'g' : 'r'; const n = elimScore(b).stall[off] + 1;
+    if (n >= 5) { if (confirm(`That's the 5th stall call on ${rosterName(b[off])}: disqualification. End the match as a DQ?`)) await elimEnd(b, path, 'DQ', other, k); return; }
+    await setEv((b.ev || []).concat([Object.assign({ s: other, k: 'Stall', p: [0, 1, 1, 2][n - 1], n, off }, stamp())])); render(); return; }
+  if (act === 'el-undo') { const ev = (b.ev || []).slice(0, -1); await setEv(ev); render(); return; }
+  if (act === 'el-endmenu') { openElimEnd(b, path, k); return; }
+  if (act === 'el-end') { await elimEnd(b, path, t.dataset.how, null, k); return; }
+  if (act === 'el-reopen') { b.res = null; await patch(path, [[['em', id, 'res'], null]]); render(); return; }
+  if (act === 'el-again') { openElimAdd({ wt: b.wt, r: b.g, g: b.r, per: b.per }); return; }
+  if (act === 'el-setwt') { const rid = t.dataset.id; const rec = Object.assign({}, st.roster[rid], { wt: b.wt }); st.roster[rid] = rec; await write('roster/' + rid, rec); toast(rosterName(rid) + ' is at ' + b.wt + ' on the roster'); render(); return; }
+  if (act === 'el-del') { if (!confirm('Delete this bout?')) return; delete elimClk[id]; elimSaveClk(); await patch(path, [[['em', id], null]]); location.hash = 'elims'; return; }
+}
+function openElimEnd(b, path, k) {
+  const { sc } = elimScore(b); const lead = Math.abs(sc.r - sc.g); const leader = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : '';
+  const decHow = lead >= 15 ? 'Tech fall' : lead >= 8 ? 'Major' : 'Decision';
+  const who = (how) => `<div class="elwho">${['r', 'g'].map(x => `<button type="button" class="${x === 'r' ? 'red' : 'green'}" data-endhow="${how}" data-w="${x}">${esc(rosterName(b[x]))}</button>`).join('')}</div>`;
+  $('#layer').innerHTML = `<div class="scrim"><div class="modal elmodal" role="dialog" aria-modal="true" aria-labelledby="ele"><h2 id="ele">End the match</h2><p class="muted" style="margin:2px 0 12px">Score ${sc.r}-${sc.g} · ${esc(k.per[0])} · ${mmss(k.left)} left</p>
+    ${leader ? `<button class="btn primary big wide" data-endhow="${decHow}" data-w="${leader}">${esc(rosterName(b[leader]))} wins: ${decHow === 'Major' ? 'major decision' : decHow === 'Tech fall' ? 'tech fall' : 'decision'} ${Math.max(sc.r, sc.g)}-${Math.min(sc.r, sc.g)}</button>` : '<p class="muted">Tied: keep going into overtime with Next period, or pick a result below.</p>'}
+    <h3 class="elh">Fall at ${mmss(elapsedAt(b, k.c.pi, k.left))}: who got the pin?</h3>${who('Fall')}
+    <h3 class="elh">Injury default: who won?</h3>${who('Inj. default')}
+    <h3 class="elh">Disqualification: who won?</h3>${who('DQ')}
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-close="1">Keep wrestling</button></div></div></div>`;
+  $('#layer').querySelectorAll('[data-endhow]').forEach(bt => bt.onclick = async () => { closeLayer(); await elimEnd(b, path, bt.dataset.endhow, bt.dataset.w, k); });
+}
+async function elimEnd(b, path, how, w, k) {
+  const { sc } = elimScore(b); if (!w) w = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : ''; if (!w) { toast('The score is tied'); return; }
+  const c = k.c; c.left = k.left; c.on = false; elimClk[b.id] = c; elimSaveClk();
+  const hi = Math.max(sc.r, sc.g), lo = Math.min(sc.r, sc.g);
+  const res = { w, how, score: `${sc[w]}-${sc[w === 'r' ? 'g' : 'r']}`, time: mmss(elapsedAt(b, c.pi, k.left)), pi: c.pi, at: Date.now() };
+  if (how === 'Decision' || how === 'Major') res.score = `${hi}-${lo}`;
+  b.res = res; await patch(path, [[['em', b.id, 'res'], res], [['em', b.id, 'pi'], c.pi]]); render(); toast('Result saved');
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'elimdate') { elimDate = e.target.value; render(); } });
+
 /* ---------------- Sunday review card ---------------- */
 function reportCard() {
   const ks = Object.keys(st.reports).sort(); if (!ks.length) return '';
@@ -1869,6 +2065,7 @@ function viewDrill(arg) {
 }
 function fmt(sec) { const neg = sec < 0; sec = Math.abs(Math.round(sec)); return (neg ? '+' : '') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
 function tickRun() {
+  if (route().startsWith('elim-')) { elimTick(); return; }
   if (route().startsWith('drill-')) { const c = $('#rclock'); if (c) c.textContent = fmt(swElapsed()); return; }
   if (!run) return; const p = plan(run.s); if (!p) return; const spans = blockSpans(p, run.s);
   if (run.follow) { const i = currentIdx(spans); if (i !== run.idx) { run.idx = i; render(); return; } }
@@ -2152,6 +2349,7 @@ document.addEventListener('click', async e => {
   if (act === 'cfenter' && cfSort) { openCF(cfSort); return; }
   if (act === 'cfpdf') { t.disabled = true; try { await cfPdf(); } finally { t.disabled = false; } return; }
   if (act === 'newevent') { openNewEvent(); return; }
+  if (act && act.startsWith('el-')) { await elimAct(act, t); return; }
   if (act === 'swtoggle') { if (sw.on) { sw.acc += Date.now() - sw.t0; sw.on = false; } else { sw.t0 = Date.now(); sw.on = true; } swSave(); return; }
   if (act === 'swreset') { sw = { on: false, acc: 0, t0: 0 }; swSave(); return; }
   if (act === 'runnext' && run) { run.follow = false; run.idx++; run.started = Date.now(); render(); return; }
@@ -2260,7 +2458,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=573f15be8a', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=223c435b8d', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
