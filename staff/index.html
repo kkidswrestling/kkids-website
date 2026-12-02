@@ -501,6 +501,11 @@ table.cfgrid td.sn .rk { display: inline-block; width: 22px; color: var(--muted)
 .sec .olr textarea.olt { flex: 1; min-width: 0; min-height: 0; height: 36px; margin: 0; resize: none; overflow: hidden; border: 1px solid transparent; border-radius: 6px; padding: 7px 8px; font: inherit; font-size: 16px; line-height: 1.3; background: transparent; color: var(--ink); }
 .sec .olr textarea.olt:hover { background: #faf7f2; }
 .sec .olr textarea.olt:focus { border-color: var(--accent); background: #fff; outline: none; }
+.olfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.olrep { margin: 6px 0 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
+.olrep:active { background: #f1eee9; }
+.olnote { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff7ec; border: 1px solid #f3d3a8; font-size: 13px; line-height: 1.4; }
+.olnote button { margin-left: 6px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0; }
 .oladd { margin: 6px 0 0 16px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; padding: 6px 4px; cursor: pointer; }
 .olbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; gap: 6px; padding: 8px max(8px, env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)); background: #18191b; box-shadow: 0 -4px 14px rgba(0,0,0,.18); justify-content: center; }
 .olbar button { flex: 1 1 0; max-width: 140px; min-height: 42px; border: 0; border-radius: 8px; background: #2c2d30; color: #fff; font: inherit; font-size: 15px; font-weight: 700; padding: 0 6px; white-space: nowrap; cursor: pointer; }
@@ -989,7 +994,7 @@ function viewDay(s) {
   if (p.note) h += `<div class="note">${esc(p.note)}</div>`;
   if (DATA.jv[s] && !isEdit) h += `<div class="note"><b>${esc(DATA.jv[s].title)}:</b> ${esc(DATA.jv[s].teach.join(' '))} Live: ${esc(DATA.jv[s].live.join(', '))}. Finisher: ${esc(DATA.jv[s].cond)}</div>`;
   if (isEdit) {
-    h += '<div class="edithint">Each line is a bullet. To make a sub-bullet, tap <b>In →</b> on the bar at the bottom (Tab on a computer); <b>← Out</b> (Shift+Tab) moves it back. Pasting from Word or Google Docs keeps the levels. Schedule lines are <b>time | block | note</b>.</div>';
+    h += '<div class="edithint">Each line is a bullet. To make a sub-bullet, tap <b>In →</b> on the bar at the bottom (Tab on a computer); <b>← Out</b> (Shift+Tab) moves it back. Pasting from Word or Google Docs keeps the levels. To swap a whole section for a list you copied (like last year&rsquo;s plan), tap <b>Replace with copied list</b> under it. Schedule lines are <b>time | block | note</b>.</div>';
     h += `<div class="cols"><div class="sec"><h3>Schedule</h3><textarea id="ed-clock" rows="${p.clock.length + 1}">${esc(clockToText(p.clock))}</textarea></div>`;
     for (const [k, title] of secOrder(p)) {
       const nodes = p.sections[k] || [];
@@ -1545,7 +1550,7 @@ function olFlat(nodes, lv, out) { for (const n of nodes || []) { out.push({ lv, 
 function olRowHtml(lv, t) { return `<div class="olr" data-lv="${lv}" style="--lv:${lv}"><span class="dot" aria-hidden="true"></span><textarea class="olt" rows="1" autocapitalize="sentences" aria-label="Bullet, level ${lv + 1}">${esc(t)}</textarea></div>`; }
 function olHtml(k, nodes) {
   const rows = olFlat(nodes, 0, []); if (!rows.length) rows.push({ lv: 0, t: '' });
-  return `<div class="ol" data-ol="${k}">${rows.map(r => olRowHtml(r.lv, r.t)).join('')}</div><button type="button" class="oladd" data-act="oladd" data-k="${k}">+ Add a bullet</button>`;
+  return `<div class="ol" data-ol="${k}">${rows.map(r => olRowHtml(r.lv, r.t)).join('')}</div><div class="olfoot"><button type="button" class="oladd" data-act="oladd" data-k="${k}">+ Add a bullet</button><button type="button" class="olrep" data-olrep="${k}">Replace with copied list</button></div><div class="olnote" data-olnote="${k}" hidden></div>`;
 }
 function olMake(lv, t) { const d = document.createElement('div'); d.innerHTML = olRowHtml(lv, t); return d.firstChild; }
 function olLv(r) { return +r.dataset.lv; }
@@ -1593,7 +1598,8 @@ function olParseHtml(html) {
   let listy = false;
   for (const e of els) {
     if (e.tagName !== 'LI' && e.closest('li')) continue;
-    const t = e.textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim().replace(/^[•●○◦▪■§·]\s*/, ''); if (!t) continue;
+    let own = e.textContent; if (e.tagName === 'LI' && e.querySelector('ul, ol')) { const c = e.cloneNode(true); c.querySelectorAll('ul, ol').forEach(x => x.remove()); own = c.textContent; }
+    const t = own.replace(/ /g, ' ').replace(/\s+/g, ' ').trim().replace(/^[•●○◦▪■§·]\s*/, ''); if (!t) continue;
     let lv = 0;
     if (e.tagName === 'LI') { listy = true; const al = +e.getAttribute('aria-level'); if (al) lv = al - 1; else { let a = e.parentElement, n = -1; while (a) { if (a.tagName === 'UL' || a.tagName === 'OL') n++; a = a.parentElement; } lv = Math.max(0, n); } }
     else { const m = (e.getAttribute('style') || '').match(/mso-list:\s*\w+\s+level(\d)/); if (m) { listy = true; lv = +m[1] - 1; } else { const ml = (e.getAttribute('style') || '').match(/margin-left:\s*([\d.]+)(pt|px|in)/); if (ml && e.closest('li') === null) { /* plain paragraph */ } } }
@@ -1655,6 +1661,33 @@ document.addEventListener('paste', e => {
   if (!items || !items.length) return;
   e.preventDefault(); olInsert(olRowOf(ta), items);
 });
+// Replace with copied list
+const olUndo = {};
+function olNote(k, html) { const n = document.querySelector('[data-olnote="' + k + '"]'); if (!n) return; n.innerHTML = html; n.hidden = !html; }
+function olClear(k) { const ol = document.querySelector('[data-ol="' + k + '"]'); ol.innerHTML = olRowHtml(0, ''); return ol.querySelector('.olr'); }
+document.addEventListener('click', async e => {
+  const u = e.target.closest && e.target.closest('[data-olundo]');
+  if (u) { e.stopPropagation(); const k = u.dataset.olundo; const ol = document.querySelector('[data-ol="' + k + '"]'); if (ol && olUndo[k] != null) { ol.innerHTML = olUndo[k]; olFit(ol); delete olUndo[k]; } olNote(k, ''); return; }
+  const b = e.target.closest && e.target.closest('[data-olrep]'); if (!b) return;
+  e.stopPropagation(); const k = b.dataset.olrep; const ol = document.querySelector('[data-ol="' + k + '"]'); if (!ol) return;
+  let items = null;
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      const list = await navigator.clipboard.read();
+      for (const it of list) {
+        if (!items && it.types.includes('text/html')) { const h = await (await it.getType('text/html')).text(); items = olParseHtml(h); }
+        if (!items && it.types.includes('text/plain')) { const t = await (await it.getType('text/plain')).text(); items = /\n/.test(t.trim()) ? olParseText(t) : (t.trim() ? [{ lv: 0, t: t.trim() }] : null); }
+      }
+    } else if (navigator.clipboard && navigator.clipboard.readText) {
+      const t = await navigator.clipboard.readText(); items = /\n/.test(t.trim()) ? olParseText(t) : (t.trim() ? [{ lv: 0, t: t.trim() }] : null);
+    }
+  } catch (err) { items = null; }
+  olUndo[k] = ol.innerHTML;
+  const undo = `<button type="button" data-olundo="${k}">Undo</button>`;
+  const r = olClear(k);
+  if (items && items.length) { olInsert(r, items); olFit(ol); olNote(k, `Replaced with your copied list (${items.length} bullet${items.length === 1 ? '' : 's'}). Tap Save when you're done. ${undo}`); }
+  else { olFit(ol); const ta = r.querySelector('.olt'); ta.focus(); olNote(k, `Cleared. Now paste your list into the empty bullet (press and hold, then Paste). ${undo}`); }
+}, true);
 // the In / Out / Move bar: sits on top of the phone keyboard while a bullet is being typed
 (function () {
   const bar = document.createElement('div'); bar.className = 'olbar'; bar.hidden = true;
@@ -2458,7 +2491,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=f911e71f59', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=f3fe5a5e41', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
