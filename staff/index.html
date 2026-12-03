@@ -686,6 +686,9 @@ const COLS = { plans: 'plans', attendance: 'attendance', roster: 'roster', lifts
 const API = new URLSearchParams(location.search).get('api') || 'https://script.google.com/macros/s/AKfycbwDdDHH7jGcbx8ctDN6TC0F_hRkuJyspxLf45ikHzSXj46FDLrNPns6d5N-sNi9JVSg/exec';
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const store = {}; Object.keys(COLS).forEach(c => { store[c] = {}; });
+let loadErr = null, cacheT = null;
+function saveCache() { clearTimeout(cacheT); cacheT = setTimeout(() => { if (st.loaded) LS.set('kk_store', JSON.stringify(store)); }, 1500); }
+function loadCache() { const c = LS.get('kk_store'); if (!c) return false; try { const o = JSON.parse(c); Object.keys(COLS).forEach(k => { store[k] = {}; Object.entries(o[k] || {}).forEach(([id, d]) => { store[k][id] = normDoc(k, d); }); }); Object.keys(COLS).forEach(k => applyCol(k, store[k])); st.cached = true; return true; } catch (e) { return false; } }
 let passcode = LS.get('kk_code'), role = LS.get('kk_role'), coachName = LS.get('kk_name') || '';
 let since = 0, polling = false, sending = false, retryMs = 0, lastOk = 0, failing = false;
 let outbox = []; try { outbox = JSON.parse(LS.get('kk_outbox') || '[]'); } catch (e) { outbox = []; }
@@ -770,18 +773,20 @@ async function poll() {
   polling = true;
   try {
     const res = await api({ action: 'list', since });
-    if (!res.ok) { if (res.error === 'passcode') signOut('That passcode was changed. Sign in with the new one.'); return; }
+    if (!res.ok) { if (res.error === 'passcode') signOut('That passcode was changed. Sign in with the new one.'); else { loadErr = res.error + (res.detail ? ': ' + res.detail : ''); if (!st.loaded) { failing = true; scheduleRender(); } } return; }
     const first = !since; since = Math.max(1, res.now - 15000);
-    applyRows(res.rows || []);
+    if (first) Object.keys(store).forEach(c => { store[c] = {}; }); // a full load replaces the saved copy
+    loadErr = null; applyRows(res.rows || []); if ((res.rows || []).length || first) saveCache();
     if (first) { st.loaded = true; Object.keys(COLS).forEach(c => applyCol(c, store[c])); await seedIfEmpty(); }
     failing = false; lastOk = Date.now();
-  } catch (e) { failing = true; }
+  } catch (e) { failing = true; if (!st.loaded) { loadErr = 'no connection'; scheduleRender(); } }
   finally { polling = false; syncPill(); }
 }
 function syncPill() {
   const el = $('#sync'); if (!el) return; el.hidden = !passcode;
   el.className = 'sync' + (failing ? ' off' : outbox.length ? ' wait' : '');
-  el.textContent = failing ? (outbox.length ? `No signal · ${outbox.length} waiting` : 'No signal') : outbox.length ? `Saving ${outbox.length}…` : 'All saved';
+  el.textContent = !st.loaded && loadErr ? (st.cached ? 'Saved copy · Google not answering' : 'Google not answering · retrying') : !st.loaded ? 'Loading…' : failing ? (outbox.length ? `No signal · ${outbox.length} waiting` : 'No signal') : outbox.length ? `Saving ${outbox.length}…` : 'All saved';
+  if (!st.loaded) el.className = 'sync' + (loadErr ? ' off' : ' wait');
 }
 function subscribe() {
   poll();
@@ -1209,7 +1214,7 @@ function viewAttendance() {
   }
   return h;
 }
-function emptyRoster() { return `<div class="card empty"><h3>Add your roster first</h3><p class="muted">Attendance and lifts use your roster. You can paste the whole team at once.</p><a class="btn primary" href="#roster">Go to Roster</a></div>`; }
+function emptyRoster() { if (!st.loaded) return `<div class="card empty"><h3>${loadErr ? 'Google isn’t answering right now' : 'Loading the roster…'}</h3><p class="muted">${loadErr ? `Nothing is lost: the team’s data is in the Sheet. This page keeps trying every 10 seconds. <small>(${esc(loadErr)})</small>` : 'One moment.'}</p><button class="btn primary" data-act="retryload">Try again now</button></div>`; return `<div class="card empty"><h3>Add your roster first</h3><p class="muted">Attendance and lifts use your roster. You can paste the whole team at once.</p><a class="btn primary" href="#roster">Go to Roster</a></div>`; }
 
 /* ---------------- lifts ---------------- */
 const STATION_START = { 1: 'chin', 4: 'fsq', 6: 'press' };
@@ -1409,7 +1414,7 @@ function printPlan(s) {
 /* ---------------- Claude roster changes ---------------- */
 const claudeRosterBusy = new Set();
 function applyClaudeRoster() {
-  const list = DATA.claudeRoster || []; if (!list.length || !Object.keys(st.roster).length) return;
+  const list = DATA.claudeRoster || []; if (!st.loaded || !list.length || !Object.keys(st.roster).length) return; // never from the saved copy
   const key = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
   for (const c of list) {
     const hit = Object.entries(st.roster).find(([, r]) => key(r.name) === key(c.name));
@@ -2383,6 +2388,7 @@ document.addEventListener('click', async e => {
   if (act === 'cfpdf') { t.disabled = true; try { await cfPdf(); } finally { t.disabled = false; } return; }
   if (act === 'newevent') { openNewEvent(); return; }
   if (act && act.startsWith('el-')) { await elimAct(act, t); return; }
+  if (act === 'retryload') { toast('Trying again…'); poll(); return; }
   if (act === 'swtoggle') { if (sw.on) { sw.acc += Date.now() - sw.t0; sw.on = false; } else { sw.t0 = Date.now(); sw.on = true; } swSave(); return; }
   if (act === 'swreset') { sw = { on: false, acc: 0, t0: 0 }; swSave(); return; }
   if (act === 'runnext' && run) { run.follow = false; run.idx++; run.started = Date.now(); render(); return; }
@@ -2491,7 +2497,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=f3fe5a5e41', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=14a5faa36a', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
@@ -2517,7 +2523,7 @@ function gate(msg) {
 }
 function signOut(msg) {
   if (outbox.length && !msg && !confirm(outbox.length + ' entries haven’t reached the team’s data yet. Sign out anyway?')) return;
-  ['kk_code', 'kk_role', 'kk_k', 'kk_outbox'].forEach(LS.del); location.hash = ''; passcode = null;
+  ['kk_code', 'kk_role', 'kk_k', 'kk_outbox', 'kk_store'].forEach(LS.del); location.hash = ''; passcode = null;
   if (msg) { outbox = []; } location.reload();
 }
 async function start(k) {
@@ -2527,7 +2533,7 @@ async function start(k) {
   canEdit = role === 'head'; canEnter = true; isOwner = canEdit;
   $('#tabs').hidden = false;
   const who = $('#who'); who.hidden = false; who.textContent = 'Sign out'; who.onclick = () => signOut();
-  setStatus(); syncPill(); render(); subscribe();
+  loadCache(); setStatus(); syncPill(); render(); subscribe();
 }
 downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } };
 function boot() {
