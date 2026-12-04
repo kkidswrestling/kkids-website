@@ -28,8 +28,8 @@ BEGIN:VEVENT
 UID:2026-12-05-notre-dame-green-pond@northamptonwrestling.org
 DTSTAMP:20260101T000000Z
 SUMMARY:Wrestling vs. Notre Dame-Green Pond
-DTSTART;TZID=America/New_York:20261205T143000
-DTEND;TZID=America/New_York:20261205T163000
+DTSTART;TZID=America/New_York:20261205T130000
+DTEND;TZID=America/New_York:20261205T150000
 LOCATION:Pete Schneider Gymnasium\, Northampton Area High School\, 1619 Lau
  bach Ave\, Northampton\, PA 18067
 DESCRIPTION:Times can change. Latest schedule: https://www.northamptonwrest
