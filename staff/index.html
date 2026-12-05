@@ -2073,22 +2073,27 @@ function viewDual(evId) {
 }
 function openDualAdd(evId) {
   const e = eventById(evId); const bs = dualBouts(evId); const wt0 = nextWt(bs);
+  const oppList = ((DATA.oppRosters || {})[evId] || []).slice();
+  const used = new Set(bs.map(b => b.g));
+  const oppOpts = wt => '<option value="">Pick their wrestler</option>' + oppList.slice().sort((a, b) => ((b.wt === wt) - (a.wt === wt)) || ((parseFloat(a.wt) || 999) - (parseFloat(b.wt) || 999)) || a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.name)}">${esc(x.name)}${x.wt ? ' · ' + esc(x.wt) : ''}${used.has('opp:' + x.name) ? ' (wrestled)' : ''}</option>`).join('') + '<option value="__other">Someone else (type the name)</option>';
   const r = roster(); const opts = wt => '<option value="">Pick our wrestler</option>' + r.slice().sort((a, b) => ((b.wt === wt) - (a.wt === wt)) || ((parseFloat(a.wt) || 999) - (parseFloat(b.wt) || 999))).map(x => `<option value="${x.id}">${esc(x.name)}${x.wt || x.level ? ' · ' + esc([x.wt, x.level].filter(Boolean).join(' ')) : ''}</option>`).join('');
   $('#layer').innerHTML = `<div class="scrim"><div class="modal elmodal" role="dialog" aria-modal="true" aria-labelledby="dut"><h2 id="dut">Next bout</h2><p class="muted" style="margin:2px 0 4px">${esc(e.title)}</p>
     <label class="stack">Weight<select id="du-wt"><option value="">Pick a weight</option>${ELIM_WTS.map(w => `<option ${w === wt0 ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
     <label class="stack elred">Northampton<select id="du-r">${opts(wt0)}</select></label>
-    <label class="stack elgreen">${esc(dualSchool(e))}<input id="du-g" autocomplete="off" placeholder="Opponent's name"></label>
+    <label class="stack elgreen">${esc(dualSchool(e))}${oppList.length ? `<select id="du-gs">${oppOpts(wt0)}</select>` : ''}<input id="du-g" class="${oppList.length ? 'hide' : ''}" autocomplete="off" placeholder="Type the opponent's name" style="${oppList.length ? 'margin-top:6px' : ''}"></label>
     <div class="stack"><span class="lab">Period length</span><div class="perpick">${[120, 90, 60].map(x => `<button type="button" data-per="${x}" class="${x === 120 ? 'on' : ''}">${mmss(x)}</button>`).join('')}</div></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" data-close="1">Cancel</button><button class="btn primary" id="du-go">Start bout</button></div>
     <h3 class="elh">Forfeit at this weight</h3><div class="elwho"><button type="button" class="red" id="du-ffw">We win by forfeit</button><button type="button" class="green" id="du-ffl">We forfeit</button></div></div></div>`;
   let perV = 120;
-  $('#du-wt').onchange = () => { $('#du-r').innerHTML = opts($('#du-wt').value); };
+  $('#du-wt').onchange = () => { $('#du-r').innerHTML = opts($('#du-wt').value); if ($('#du-gs')) { $('#du-gs').innerHTML = oppOpts($('#du-wt').value); $('#du-g').classList.add('hide'); } };
+  if ($('#du-gs')) $('#du-gs').onchange = () => { const o = $('#du-gs').value === '__other'; $('#du-g').classList.toggle('hide', !o); if (o) $('#du-g').focus(); };
+  const oppName = () => { const sel = $('#du-gs'); return sel && sel.value && sel.value !== '__other' ? sel.value : $('#du-g').value.trim(); };
   $('#layer').querySelectorAll('[data-per]').forEach(bt => bt.onclick = () => { perV = +bt.dataset.per; $('#layer').querySelectorAll('[data-per]').forEach(x => x.classList.toggle('on', x === bt)); });
-  const mk = (extra) => ({ id: uid(), n: Date.now(), wt: $('#du-wt').value, r: $('#du-r').value, g: 'opp:' + $('#du-g').value.trim(), per: perV, pi: 0, ev: [], dual: evId, school: dualSchool(e), ...extra });
+  const mk = (extra) => ({ id: uid(), n: Date.now(), wt: $('#du-wt').value, r: $('#du-r').value, g: 'opp:' + oppName(), per: perV, pi: 0, ev: [], dual: evId, school: dualSchool(e), ...extra });
   const save = async (b, go) => { closeLayer(); await patch('matches/elims-' + e.date, [[['elim'], true], [['date'], e.date], [['em', b.id], b]]); if (b.res) await dualSync(b); if (go) location.hash = 'elim-' + e.date + '-' + b.id; else render(); };
-  $('#du-go').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } save(mk({}), true); };
+  $('#du-go').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } if (!oppName() && !confirm('No opponent name. Start the bout anyway?')) return; save(mk({}), true); };
   $('#du-ffw').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } const b = mk({ g: 'opp:' }); b.res = { w: 'r', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit win saved'); };
-  $('#du-ffl').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } const b = mk({ r: '', g: 'opp:' + ($('#du-g').value.trim() || dualSchool(e)) }); b.res = { w: 'g', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit saved'); };
+  $('#du-ffl').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } const b = mk({ r: '', g: 'opp:' + (oppName() || dualSchool(e)) }); b.res = { w: 'g', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit saved'); };
 }
 const SHEETROW = { 'Notre Dame-Green Pond': 'NDGP', 'Pocono Mountain West': 'Pocono West' };
 function sheetRow(b) { const s = elimScore(b).sc, r = b.res, win = r.w === 'r', ev = b.ev || [], f = (x) => x || '';
@@ -2595,7 +2600,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=99a9af7d06', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=897bd46a48', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
