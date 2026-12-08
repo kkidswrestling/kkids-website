@@ -2015,7 +2015,7 @@ async function elimAct(act, t) {
   if (act === 'el-reopen') { b.res = null; await patch(path, [[['em', id, 'res'], null]]); await dualSync(b); render(); return; }
   if (act === 'el-again') { openElimAdd({ wt: b.wt, r: b.g, g: b.r, per: b.per }); return; }
   if (act === 'el-setwt') { const rid = t.dataset.id; const rec = Object.assign({}, st.roster[rid], { wt: b.wt }); st.roster[rid] = rec; await write('roster/' + rid, rec); toast(rosterName(rid) + ' is at ' + b.wt + ' on the roster'); render(); return; }
-  if (act === 'el-del') { if (!confirm('Delete this bout?')) return; delete elimClk[id]; elimSaveClk(); await patch(path, [[['em', id], null]]); if (b.dual) { await patch('matches/' + b.dual, [[['bm', id], null]]); location.hash = 'dual-' + b.dual; } else location.hash = 'elims'; return; }
+  if (act === 'el-del') { if (!confirm('Delete this bout?')) return; delete elimClk[id]; elimSaveClk(); await patch(path, [[['em', id], null]]); if (b.dual) { await patch('matches/' + b.dual, [[['bm', id], null]]); statsPush([b], true); location.hash = 'dual-' + b.dual; } else location.hash = 'elims'; return; }
 }
 function openElimEnd(b, path, k) {
   const { sc } = elimScore(b); const lead = Math.abs(sc.r - sc.g); const leader = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : '';
@@ -2050,11 +2050,12 @@ function boutStats(b) { const c = (s, k) => (b.ev || []).filter(e => e.s === s &
   return { tdF: c('r', 'T3'), tdA: c('g', 'T3'), escF: c('r', 'E1'), escA: c('g', 'E1'), revF: c('r', 'R2'), revA: c('g', 'R2'), nfF: c('r', 'NF'), nfA: c('g', 'NF') }; }
 async function dualSync(b) { // mirror a finished dual bout into the event's Matches entry
   if (!b.dual || !b.r) return; const e = eventById(b.dual); if (!e) return;
-  if (!b.res) { await patch('matches/' + b.dual, [[['bm', b.id], null]]); return; }
+  if (!b.res) { await patch('matches/' + b.dual, [[['bm', b.id], null]]); statsPush([b], true).then(r => { if (r.ok) patch('matches/elims-' + e.date, [[['em', b.id, 'statsAt'], null]]); }); return; }
   const r = b.res, how = r.how === 'Inj. default' || r.how === 'DQ' ? 'Inj/DQ' : r.how; const { sc } = elimScore(b);
   const row = Object.assign({ id: b.id, n: b.n, w: b.r, wt: b.wt || '', opp: b.g === 'opp:' ? '' : rosterName(b.g), oppSchool: b.school || dualSchool(e), res: r.w === 'r' ? 'W' : 'L', how,
     score: r.how === 'Forfeit' ? '' : `${sc.r}-${sc.g}`, time: r.how === 'Fall' || r.how === 'Tech fall' ? r.time : '', live: true }, boutStats(b));
   await patch('matches/' + b.dual, [[['title'], e.title], [['date'], e.date], [['bm', b.id], row]]);
+  statsPush([b]).then(r => statsToast(r, true));
 }
 function nextWt(bs) { const last = bs.length ? bs[bs.length - 1].wt : ''; const i = ELIM_WTS.indexOf(last); return i < 0 ? '' : ELIM_WTS[(i + 1) % ELIM_WTS.length]; }
 function viewDual(evId) {
@@ -2068,7 +2069,9 @@ function viewDual(evId) {
   h += '<div class="card elist">' + bs.map(b => { const { sc } = elimScore(b); const live = !b.res && ((b.ev || []).length || (elimClk[b.id] && elimClk[b.id].on));
     const pts = b.res ? (TEAMPTS[b.res.how] || 0) : 0;
     return `<a class="elrow" href="#elim-${e.date}-${esc(b.id)}"><span class="eln"><b class="duwt">${esc(b.wt || '—')}</b><b class="red">${esc(rosterName(b.r))}</b><i>vs</i><b class="green">${esc(rosterName(b.g))}</b></span><span class="els ${b.res ? 'done' : live ? 'live' : ''}">${b.res ? `${esc(shortRes(b))}<em class="${b.res.w === 'r' ? 'up' : 'dn'}">+${pts} ${b.res.w === 'r' ? 'us' : 'them'}</em>` : live ? `${sc.r}-${sc.g}` : 'Not started'}</span></a>`; }).join('') + '</div>';
-  h += `<div class="elacts"><button class="btn" data-act="du-copy">Copy for the stats sheet</button><a class="btn light" href="#m-${esc(evId)}">See it in Matches</a></div>`;
+  const fin = bs.filter(b => b.res && b.r), inSheet = fin.filter(b => b.statsAt).length;
+  h += `<div class="card" style="margin-top:12px"><div class="eyebrow">Stats sheet</div><p style="margin:4px 0 10px"><b>${inSheet} of ${fin.length}</b> finished bouts are in the stats sheet. Bouts go in by themselves when they end.</p>${canEnter && fin.length ? `<button class="btn ${inSheet < fin.length ? 'primary' : ''}" data-act="du-send">${inSheet < fin.length ? 'Send to stats sheet' : 'Send again'}</button>` : ''}</div>`;
+  h += `<div class="elacts"><a class="btn light" href="#m-${esc(evId)}">See it in Matches</a><button class="btn ghost" data-act="du-copy">Copy rows instead</button></div>`;
   return h;
 }
 function openDualAdd(evId) {
@@ -2095,7 +2098,19 @@ function openDualAdd(evId) {
   $('#du-ffw').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } const b = mk({ g: 'opp:' }); b.res = { w: 'r', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit win saved'); };
   $('#du-ffl').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } const b = mk({ r: '', g: 'opp:' + (oppName() || dualSchool(e)) }); b.res = { w: 'g', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit saved'); };
 }
-const SHEETROW = { 'Notre Dame-Green Pond': 'NDGP', 'Pocono Mountain West': 'Pocono West' };
+const SHEETROW = { 'Notre Dame-Green Pond': 'NDGP', 'Pocono Mountain West': 'Pocono West', 'Bethlehem Liberty': 'Liberty', 'Bethlehem Freedom': 'Freedom', 'Bethlehem Catholic': 'BECA' };
+function statsRowFor(b, clear) { const e = eventById(b.dual); const sch = dualSchool(e || {});
+  return { id: b.id, name: rosterName(b.r), last: lastName(b.r), event: [SHEETROW[sch] || sch, sch, (e && e.title) || ''], values: clear || !b.res ? null : sheetRow(b) }; }
+async function statsPush(bs, clear) { // -> {ok, sent, fails:[why], off}
+  bs = bs.filter(b => b.r); if (!bs.length) return { ok: true, sent: 0, fails: [] };
+  let res; try { res = await api({ action: 'stats', rows: bs.map(b => statsRowFor(b, clear)) }); } catch (err) { return { ok: false, off: 'No connection. Use "Send to stats sheet" when you have signal.' }; }
+  if (!res || !res.ok) return { ok: false, off: res && (res.error === 'bad_action' || res.error === 'no_stats_sheet') ? 'The stats sheet isn\'t connected yet.' : 'Stats sheet error: ' + ((res && (res.detail || res.error)) || 'unknown') };
+  const fails = []; let sent = 0; const sets = {};
+  (res.rows || []).forEach((r, i) => { const b = bs[i]; if (r.ok) { sent++; if (!clear) (sets[b.dual ? eventById(b.dual).date : ''] = sets[eventById(b.dual).date] || []).push([['em', b.id, 'statsAt'], Date.now()]); } else fails.push(r.why || r.name); });
+  for (const d of Object.keys(sets)) if (d) await patch('matches/elims-' + d, sets[d]);
+  return { ok: true, sent, fails };
+}
+function statsToast(r, one) { if (!r) return; if (!r.ok) toast(r.off); else if (r.fails.length) toast('Stats sheet: ' + r.fails.join('; ')); else if (!one) toast(`Sent ${r.sent} bout${r.sent === 1 ? '' : 's'} to the stats sheet`); }
 function sheetRow(b) { const s = elimScore(b).sc, r = b.res, win = r.w === 'r', ev = b.ev || [], f = (x) => x || '';
   const mine = k => ev.filter(e => e.k === k && e.off === 'r'); const ot = (r.pi || 0) >= 3;
   return [b.g === 'opp:' ? 'Forfeit' : rosterName(b.g), r.how === 'Forfeit' ? 'FF' : `${s.r}-${s.g}`, f(win ? 1 : 0), f(win ? 0 : 1), win ? TEAMPTS[r.how] || 0 : 0, win ? TEAMPTS[r.how] || 0 : 0,
@@ -2489,6 +2504,7 @@ document.addEventListener('click', async e => {
   if (act === 'du-add') { openDualAdd(route().startsWith('dual-') ? route().slice(5) : dualPick()); return; }
   if (act === 'du-copy') { await dualCopy(route().startsWith('dual-') ? route().slice(5) : dualPick()); return; }
   if (act === 'du-row') { const r = route(); const evId = r.slice(7); const b = dualBouts(evId).find(x => x.id === t.dataset.id); if (b) await copyText(sheetRow(b).join('\t'), `Copied ${lastName(b.r)}'s row. Paste it in column B.`); return; }
+  if (act === 'du-send') { const evId = route().startsWith('dual-') ? route().slice(5) : dualPick(); t.disabled = true; t.textContent = 'Sending…'; const r = await statsPush(dualBouts(evId).filter(b => b.res && b.r)); statsToast(r); render(); return; }
   if (act === 'du-next') { location.hash = 'dual-' + t.dataset.ev; return; }
   if (act && act.startsWith('el-')) { await elimAct(act, t); return; }
   if (act === 'retryload') { toast('Trying again…'); poll(); return; }
@@ -2600,7 +2616,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=897bd46a48', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=6d85a578a5', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
