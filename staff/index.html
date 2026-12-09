@@ -407,6 +407,10 @@ body.running .toast { bottom: auto; top: 14px; }
 .elwho { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .elwho button { min-height: 48px; border: 0; border-radius: 10px; color: #fff; font-weight: 800; font-size: 15px; padding: 6px; }
 .elwho .red { background: #e0483e; } .elwho .green { background: #2fa35f; }
 .hide { display: none !important; }
+.elperiods .perbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.elperiods .perbar button { font: inherit; font-weight: 800; font-size: 20px; padding: 14px 4px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: transparent; color: inherit; cursor: pointer; }
+.elperiods .perbar button.on { background: var(--orange, #e8681a); border-color: var(--orange, #e8681a); color: #fff; }
+.eltime { margin: 0 0 16px; } .eltime input { font-size: 22px; font-weight: 700; }
 .duscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 16px; margin: 0 0 14px; text-align: center; }
 .duscore div { display: grid; gap: 2px; min-width: 0; } .duscore span { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #c9c6c0; overflow-wrap: anywhere; }
 .duscore b { font-family: var(--font-display); font-size: clamp(48px, 14vw, 80px); line-height: 1; font-variant-numeric: tabular-nums; } .duscore i { font-style: normal; font-size: 32px; color: #c9c6c0; }
@@ -1963,11 +1967,13 @@ function viewElim(arg) {
     ${can ? `<div class="elbtns">${PTS.map(q => `<button type="button" data-act="el-pt" data-s="${x}" data-k="${q[0]}" aria-label="${SIDE[x]} ${q[2]} ${q[1]}">${q[0]}</button>`).join('')}<button type="button" class="pen" data-act="el-pen" data-s="${x}" aria-label="Penalty on ${SIDE[x]}">Penalty</button><button type="button" class="pen" data-act="el-stall" data-s="${x}" aria-label="Stall call on ${SIDE[x]}">Stall</button>${b.dual ? `<button type="button" class="pen" data-act="el-caution" data-s="${x}" aria-label="Caution on ${SIDE[x]}">Caution</button>` : ''}</div>` : ''}</div>`;
   let h = `<div class="run elim">
     <div class="runtop"><a class="btn ghost light" href="${b.dual ? '#dual-' + esc(b.dual) : '#elims'}">${b.dual ? '← Dual' : '← Eliminations'}</a><span class="rt">${esc(b.wt ? b.wt + ' · ' : '')}${esc(short(d))}</span></div>`;
-  if (!done) h += `<div class="elclock"><div class="elper">${esc(k.per[0])}</div><div class="rclock dclock ${k.left <= 0 ? 'over' : ''}" id="elclk">${mmss(k.left)}</div>
+  const PSHORT = ['1st', '2nd', '3rd', 'SV', 'TB1', 'TB2', 'SV2', 'UTB'];
+  if (!done && b.dual) h += `<div class="elclock elperiods"><div class="elper">Period</div><div class="perbar">${ps.map((x, i) => `<button type="button" class="${i === k.c.pi ? 'on' : ''}" ${canEnter ? `data-act="el-setper" data-pi="${i}"` : 'disabled'} aria-pressed="${i === k.c.pi}" title="${esc(x[0])}">${PSHORT[i]}</button>`).join('')}</div></div>`;
+  else if (!done) h += `<div class="elclock"><div class="elper">${esc(k.per[0])}</div><div class="rclock dclock ${k.left <= 0 ? 'over' : ''}" id="elclk">${mmss(k.left)}</div>
       ${canEnter ? `<div class="rctl"><button class="btn primary big ${k.c.on ? 'on' : ''}" data-act="el-clk">${k.c.on ? 'Stop' : 'Start'}</button><button class="btn light" data-act="el-next" ${k.c.pi >= ps.length - 1 ? 'disabled' : ''}>Next period</button></div><div class="elfix"><button type="button" data-act="el-adj" data-d="-1">−1 sec</button><button type="button" data-act="el-adj" data-d="1">+1 sec</button><button type="button" data-act="el-reset">Reset period</button></div>` : ''}</div>`;
   else h += `<div class="elres"><div class="eyebrow">Final</div><h2>${esc(resLine(b))}</h2></div>`;
   h += `<div class="elsides">${side('r')}${side('g')}</div>`;
-  if (can && lead >= 15) h += `<div class="eltf">15-point lead: that's a tech fall. <button class="btn primary" data-act="el-end" data-how="Tech fall">End as tech fall</button></div>`;
+  if (can && lead >= 15) h += `<div class="eltf">15-point lead: that's a tech fall. <button class="btn primary" data-act="${b.dual ? 'el-endmenu' : 'el-end'}" data-how="Tech fall">End as tech fall</button></div>`;
   if (can) h += `<div class="elacts"><button class="btn light" data-act="el-undo" ${(b.ev || []).length ? '' : 'disabled'}>Undo last</button><button class="btn primary" data-act="el-endmenu">End match</button></div>`;
   if (done) {
     const W = b[b.res.w], L = b[b.res.w === 'r' ? 'g' : 'r'];
@@ -1981,7 +1987,7 @@ function viewElim(arg) {
     }
   }
   const ev = (b.ev || []).slice().reverse();
-  if (ev.length) h += `<div class="card pad ellog"><h3>Scoring</h3><ul>${ev.map(e => `<li>${(e.k === 'Stall' || e.k === 'Caution') && !e.p ? '' : `<span class="${e.s === 'r' ? 'red' : 'green'}">${esc(lastName(b[e.s]))}</span>`} ${esc(e.k === 'Caution' ? (e.p ? `+1 (caution ${e.n} on ${lastName(b[e.off])})` : `caution ${e.n} on ${lastName(b[e.off])}`) : e.k === 'Stall' ? (e.p ? `+${e.p} (stall ${e.n} on ${lastName(b[e.off])})` : `stall warning on ${lastName(b[e.off])}`) : e.k === 'Pen' ? `+${e.p} (penalty ${e.n || 1} on ${e.off ? lastName(b[e.off]) : 'opponent'})` : e.k)}<small>${esc(periods(b)[e.pi] ? periods(b)[e.pi][0] : '')} · ${mmss(e.left)}</small></li>`).join('')}</ul></div>`;
+  if (ev.length) h += `<div class="card pad ellog"><h3>Scoring</h3><ul>${ev.map(e => `<li>${(e.k === 'Stall' || e.k === 'Caution') && !e.p ? '' : `<span class="${e.s === 'r' ? 'red' : 'green'}">${esc(lastName(b[e.s]))}</span>`} ${esc(e.k === 'Caution' ? (e.p ? `+1 (caution ${e.n} on ${lastName(b[e.off])})` : `caution ${e.n} on ${lastName(b[e.off])}`) : e.k === 'Stall' ? (e.p ? `+${e.p} (stall ${e.n} on ${lastName(b[e.off])})` : `stall warning on ${lastName(b[e.off])}`) : e.k === 'Pen' ? `+${e.p} (penalty ${e.n || 1} on ${e.off ? lastName(b[e.off]) : 'opponent'})` : e.k)}<small>${esc(periods(b)[e.pi] ? periods(b)[e.pi][0] : '')}${b.dual ? '' : ' · ' + mmss(e.left)}</small></li>`).join('')}</ul></div>`;
   if (canEnter && !done) h += `<p style="text-align:center;margin-top:14px"><button class="btn ghost light" data-act="el-del" style="color:#ff8a80">Delete this bout</button></p>`;
   return h + '</div>';
 }
@@ -1997,6 +2003,7 @@ async function elimAct(act, t) {
   const setEv = ev => { b.ev = ev; return patch(path, [[['em', id, 'ev'], ev]]); };
   const stamp = () => ({ pi: c.pi, left: Math.round(k.left), at: Date.now() });
   if (act === 'el-clk') { if (c.on) { c.left = k.left; c.on = false; } else { if (k.left <= 0) { toast('Tap Next period first'); return; } c.left = k.left; c.t0 = Date.now(); c.on = true; } elimClk[id] = c; elimSaveClk(); render(); return; }
+  if (act === 'el-setper') { c.pi = +t.dataset.pi; c.on = false; elimClk[id] = c; elimSaveClk(); b.pi = c.pi; render(); await patch(path, [[['em', id, 'pi'], c.pi]]); return; }
   if (act === 'el-next') { c.pi = Math.min(ps.length - 1, c.pi + 1); c.left = ps[c.pi][1]; c.on = false; elimClk[id] = c; elimSaveClk(); b.pi = c.pi; render(); await patch(path, [[['em', id, 'pi'], c.pi]]); return; }
   if (act === 'el-adj') { c.left = Math.max(0, Math.min(ps[c.pi][1], k.left + +t.dataset.d)); if (c.on) c.t0 = Date.now(); elimClk[id] = c; elimSaveClk(); elimTick(); return; }
   if (act === 'el-reset') { c.left = ps[c.pi][1]; c.on = false; elimClk[id] = c; elimSaveClk(); render(); return; }
@@ -2021,19 +2028,28 @@ function openElimEnd(b, path, k) {
   const { sc } = elimScore(b); const lead = Math.abs(sc.r - sc.g); const leader = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : '';
   const decHow = lead >= 15 ? 'Tech fall' : lead >= 8 ? 'Major' : 'Decision';
   const who = (how) => `<div class="elwho">${['r', 'g'].map(x => `<button type="button" class="${x === 'r' ? 'red' : 'green'}" data-endhow="${how}" data-w="${x}">${esc(rosterName(b[x]))}</button>`).join('')}</div>`;
-  $('#layer').innerHTML = `<div class="scrim"><div class="modal elmodal" role="dialog" aria-modal="true" aria-labelledby="ele"><h2 id="ele">End the match</h2><p class="muted" style="margin:2px 0 12px">Score ${sc.r}-${sc.g} · ${esc(k.per[0])} · ${mmss(k.left)} left</p>
+  $('#layer').innerHTML = `<div class="scrim"><div class="modal elmodal" role="dialog" aria-modal="true" aria-labelledby="ele"><h2 id="ele">End the match</h2><p class="muted" style="margin:2px 0 12px">Score ${sc.r}-${sc.g} · ${esc(k.per[0])}${b.dual ? '' : ' · ' + mmss(k.left) + ' left'}</p>
+    ${b.dual ? `<label class="stack eltime">Fall time <span class="muted">(as it goes in the book, e.g. 3:21; also for a tech fall, injury or DQ)</span><input id="el-time" inputmode="numeric" autocomplete="off" placeholder="e.g. 3:21"></label>` : ''}
     ${leader ? `<button class="btn primary big wide" data-endhow="${decHow}" data-w="${leader}">${esc(rosterName(b[leader]))} wins: ${decHow === 'Major' ? 'major decision' : decHow === 'Tech fall' ? 'tech fall' : 'decision'} ${Math.max(sc.r, sc.g)}-${Math.min(sc.r, sc.g)}</button>` : '<p class="muted">Tied: keep going into overtime with Next period, or pick a result below.</p>'}
-    <h3 class="elh">Fall at ${mmss(elapsedAt(b, k.c.pi, k.left))}: who got the pin?</h3>${who('Fall')}
+    <h3 class="elh">${b.dual ? 'Fall' : 'Fall at ' + mmss(elapsedAt(b, k.c.pi, k.left))}: who got the pin?</h3>${who('Fall')}
     <h3 class="elh">Injury default: who won?</h3>${who('Inj. default')}
     <h3 class="elh">Disqualification: who won?</h3>${who('DQ')}
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-close="1">Keep wrestling</button></div></div></div>`;
-  $('#layer').querySelectorAll('[data-endhow]').forEach(bt => bt.onclick = async () => { closeLayer(); await elimEnd(b, path, bt.dataset.endhow, bt.dataset.w, k); });
+  $('#layer').querySelectorAll('[data-endhow]').forEach(bt => bt.onclick = async () => {
+    let tm;
+    if (b.dual) { const raw = ($('#el-time') && $('#el-time').value || '').trim(); tm = fmtTime(raw);
+      if (raw && !tm) { toast('Type the time like 3:21'); $('#el-time').focus(); return; }
+      if (!tm && bt.dataset.endhow === 'Fall') { toast('Type the fall time first'); $('#el-time').focus(); return; } }
+    closeLayer(); await elimEnd(b, path, bt.dataset.endhow, bt.dataset.w, k, tm); });
 }
-async function elimEnd(b, path, how, w, k) {
+function fmtTime(raw) { raw = String(raw || '').trim(); if (!raw) return ''; let m, s2;
+  if (/^\d{1,2}[:.;]\d{2}$/.test(raw)) { [m, s2] = raw.split(/[:.;]/).map(Number); } else if (/^\d{1,4}$/.test(raw)) { const n = raw.padStart(3, '0'); m = +n.slice(0, -2); s2 = +n.slice(-2); } else return '';
+  return s2 < 60 ? m + ':' + String(s2).padStart(2, '0') : ''; }
+async function elimEnd(b, path, how, w, k, tm) {
   const { sc } = elimScore(b); if (!w) w = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : ''; if (!w) { toast('The score is tied'); return; }
   const c = k.c; c.left = k.left; c.on = false; elimClk[b.id] = c; elimSaveClk();
   const hi = Math.max(sc.r, sc.g), lo = Math.min(sc.r, sc.g);
-  const res = { w, how, score: `${sc[w]}-${sc[w === 'r' ? 'g' : 'r']}`, time: mmss(elapsedAt(b, c.pi, k.left)), pi: c.pi, at: Date.now() };
+  const res = { w, how, score: `${sc[w]}-${sc[w === 'r' ? 'g' : 'r']}`, time: b.dual ? (tm || '') : mmss(elapsedAt(b, c.pi, k.left)), pi: c.pi, at: Date.now() };
   if (how === 'Decision' || how === 'Major') res.score = `${hi}-${lo}`;
   b.res = res; await patch(path, [[['em', b.id, 'res'], res], [['em', b.id, 'pi'], c.pi]]); await dualSync(b); render(); toast(b.dual ? 'Result saved to Matches' : 'Result saved');
 }
@@ -2616,7 +2632,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=6d85a578a5', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=4b2bdf7c66', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
