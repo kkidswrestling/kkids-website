@@ -407,6 +407,9 @@ body.running .toast { bottom: auto; top: 14px; }
 .elwho { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .elwho button { min-height: 48px; border: 0; border-radius: 10px; color: #fff; font-weight: 800; font-size: 15px; padding: 6px; }
 .elwho .red { background: #e0483e; } .elwho .green { background: #2fa35f; }
 .hide { display: none !important; }
+.lvsw { display: inline-flex; border: 2px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; margin-left: auto; }
+.lvsw button { font: inherit; font-weight: 800; font-size: 14px; padding: 8px 14px; background: transparent; color: inherit; border: 0; cursor: pointer; }
+.lvsw button.on { background: var(--orange, #e8681a); color: #fff; }
 .elperiods .perbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .elperiods .perbar button { font: inherit; font-weight: 800; font-size: 20px; padding: 14px 4px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); background: transparent; color: inherit; cursor: pointer; }
 .elperiods .perbar button.on { background: var(--orange, #e8681a); border-color: var(--orange, #e8681a); color: #fff; }
@@ -860,6 +863,7 @@ window.addEventListener('hashchange', () => { editing = null; closeLayer(); rend
 function render() {
   if (!DATA) return;
   if (canEdit) applyClaudeRoster();
+  if (canEdit && st.loaded) applyClaudeJV();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1426,6 +1430,14 @@ function printPlan(s) {
 
 /* ---------------- Claude roster changes ---------------- */
 const claudeRosterBusy = new Set();
+const claudeJVBusy = new Set();
+function applyClaudeJV() {
+  const m = DATA.claudeJV || {}; const key = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+  Object.entries(m).forEach(([evId, names]) => { const want = new Set((names || []).map(key));
+    dualBouts(evId).forEach(b => { if (!b.r || b.jv || b.claudeJV || claudeJVBusy.has(b.id) || !want.has(key(rosterName(b.r)))) return;
+      claudeJVBusy.add(b.id); const e = eventById(evId); b.jv = true; b.claudeJV = 1;
+      patch('matches/elims-' + e.date, [[['em', b.id, 'jv'], true], [['em', b.id, 'claudeJV'], 1]]).then(() => dualSync(b)).then(() => toast('JV bout moved out of the varsity stats: ' + rosterName(b.r))); }); });
+}
 function applyClaudeRoster() {
   const list = DATA.claudeRoster || []; if (!st.loaded || !list.length || !Object.keys(st.roster).length) return; // never from the saved copy
   const key = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -1966,7 +1978,7 @@ function viewElim(arg) {
   const side = x => `<div class="elside ${x === 'r' ? 'red' : 'green'} ${done && b.res.w === x ? 'won' : ''}"><div class="elnm">${esc(rosterName(b[x]))}<small>${b.dual ? (x === 'r' ? 'Northampton' : esc(b.school || 'Opponent')) : SIDE[x]}${stall[x] ? ' · stall ' + stall[x] : ''}${pen[x] ? ' · penalty ' + pen[x] : ''}</small></div><div class="elsc">${sc[x]}</div>
     ${can ? `<div class="elbtns">${PTS.map(q => `<button type="button" data-act="el-pt" data-s="${x}" data-k="${q[0]}" aria-label="${SIDE[x]} ${q[2]} ${q[1]}">${q[0]}</button>`).join('')}<button type="button" class="pen" data-act="el-pen" data-s="${x}" aria-label="Penalty on ${SIDE[x]}">Penalty</button><button type="button" class="pen" data-act="el-stall" data-s="${x}" aria-label="Stall call on ${SIDE[x]}">Stall</button>${b.dual ? `<button type="button" class="pen" data-act="el-caution" data-s="${x}" aria-label="Caution on ${SIDE[x]}">Caution</button>` : ''}</div>` : ''}</div>`;
   let h = `<div class="run elim">
-    <div class="runtop"><a class="btn ghost light" href="${b.dual ? '#dual-' + esc(b.dual) : '#elims'}">${b.dual ? '← Dual' : '← Eliminations'}</a><span class="rt">${esc(b.wt ? b.wt + ' · ' : '')}${esc(short(d))}</span></div>`;
+    <div class="runtop"><a class="btn ghost light" href="${b.dual ? '#dual-' + esc(b.dual) : '#elims'}">${b.dual ? '← Dual' : '← Eliminations'}</a>${b.dual && b.r ? `<span class="lvsw">${['Varsity', 'JV'].map(x => `<button type="button" class="${(x === 'JV') === !!b.jv ? 'on' : ''}" ${canEnter ? `data-act="el-level" data-lv="${x}"` : 'disabled'}>${x}</button>`).join('')}</span>` : ''}<span class="rt">${esc(b.wt ? b.wt + ' · ' : '')}${esc(short(d))}</span></div>`;
   const PSHORT = ['1st', '2nd', '3rd', 'SV', 'TB1', 'TB2', 'SV2', 'UTB'];
   if (!done && b.dual) h += `<div class="elclock elperiods"><div class="elper">Period</div><div class="perbar">${ps.map((x, i) => `<button type="button" class="${i === k.c.pi ? 'on' : ''}" ${canEnter ? `data-act="el-setper" data-pi="${i}"` : 'disabled'} aria-pressed="${i === k.c.pi}" title="${esc(x[0])}">${PSHORT[i]}</button>`).join('')}</div></div>`;
   else if (!done) h += `<div class="elclock"><div class="elper">${esc(k.per[0])}</div><div class="rclock dclock ${k.left <= 0 ? 'over' : ''}" id="elclk">${mmss(k.left)}</div>
@@ -2003,6 +2015,8 @@ async function elimAct(act, t) {
   const setEv = ev => { b.ev = ev; return patch(path, [[['em', id, 'ev'], ev]]); };
   const stamp = () => ({ pi: c.pi, left: Math.round(k.left), at: Date.now() });
   if (act === 'el-clk') { if (c.on) { c.left = k.left; c.on = false; } else { if (k.left <= 0) { toast('Tap Next period first'); return; } c.left = k.left; c.t0 = Date.now(); c.on = true; } elimClk[id] = c; elimSaveClk(); render(); return; }
+  if (act === 'el-level') { const jv = t.dataset.lv === 'JV'; if (!!b.jv === jv) return; b.jv = jv; render(); await patch(path, [[['em', id, 'jv'], jv]]);
+    if (b.res) { await dualSync(b); toast(jv ? 'Moved to JV: out of the varsity stats' : 'Moved to varsity'); } return; }
   if (act === 'el-setper') { c.pi = +t.dataset.pi; c.on = false; elimClk[id] = c; elimSaveClk(); b.pi = c.pi; render(); await patch(path, [[['em', id, 'pi'], c.pi]]); return; }
   if (act === 'el-next') { c.pi = Math.min(ps.length - 1, c.pi + 1); c.left = ps[c.pi][1]; c.on = false; elimClk[id] = c; elimSaveClk(); b.pi = c.pi; render(); await patch(path, [[['em', id, 'pi'], c.pi]]); return; }
   if (act === 'el-adj') { c.left = Math.max(0, Math.min(ps[c.pi][1], k.left + +t.dataset.d)); if (c.on) c.t0 = Date.now(); elimClk[id] = c; elimSaveClk(); elimTick(); return; }
@@ -2022,7 +2036,7 @@ async function elimAct(act, t) {
   if (act === 'el-reopen') { b.res = null; await patch(path, [[['em', id, 'res'], null]]); await dualSync(b); render(); return; }
   if (act === 'el-again') { openElimAdd({ wt: b.wt, r: b.g, g: b.r, per: b.per }); return; }
   if (act === 'el-setwt') { const rid = t.dataset.id; const rec = Object.assign({}, st.roster[rid], { wt: b.wt }); st.roster[rid] = rec; await write('roster/' + rid, rec); toast(rosterName(rid) + ' is at ' + b.wt + ' on the roster'); render(); return; }
-  if (act === 'el-del') { if (!confirm('Delete this bout?')) return; delete elimClk[id]; elimSaveClk(); await patch(path, [[['em', id], null]]); if (b.dual) { await patch('matches/' + b.dual, [[['bm', id], null]]); statsPush([b], true); location.hash = 'dual-' + b.dual; } else location.hash = 'elims'; return; }
+  if (act === 'el-del') { if (!confirm('Delete this bout?')) return; delete elimClk[id]; elimSaveClk(); await patch(path, [[['em', id], null]]); if (b.dual) { await patch('matches/' + b.dual, [[['bm', id], null]]); if (b.jvSent) { const keep = b.jv; b.jv = false; b.res = null; await jvSync(b); b.jv = keep; } if (!b.jv) varsityRowSync(b); location.hash = 'dual-' + b.dual; } else location.hash = 'elims'; return; }
 }
 function openElimEnd(b, path, k) {
   const { sc } = elimScore(b); const lead = Math.abs(sc.r - sc.g); const leader = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : '';
@@ -2061,11 +2075,28 @@ function dualEvents() { return eventsList().filter(e => /Match|Dual/i.test(e.kin
 function dualPick() { const t = todayIso(); const evs = dualEvents(); return (evs.find(e => e.date === t) || evs.find(e => e.date > t) || evs[evs.length - 1] || {}).id; }
 function dualSchool(e) { return (e.title || '').replace(/^(vs\.|@)\s*/, '').replace(/\s*scrimmage$/i, '').replace(/\s*\(.*\)$/, ''); }
 function dualBouts(evId) { const e = eventById(evId); if (!e) return []; const m = elimDoc(e.date); return m && m.em ? Object.values(m.em).filter(b => b.dual === evId).sort((a, b) => (a.n || 0) - (b.n || 0)) : []; }
-function dualTeam(bs) { const t = { us: 0, them: 0 }; bs.forEach(b => { if (!b.res) return; const p = TEAMPTS[b.res.how] || 0; if (b.res.w === 'r') t.us += p; else t.them += p; }); return t; }
+function dualTeam(bs) { const t = { us: 0, them: 0 }; bs.forEach(b => { if (!b.res || b.jv) return; const p = TEAMPTS[b.res.how] || 0; if (b.res.w === 'r') t.us += p; else t.them += p; }); return t; }
 function boutStats(b) { const c = (s, k) => (b.ev || []).filter(e => e.s === s && (k === 'NF' ? /^NF/.test(e.k) : e.k === k)).length;
   return { tdF: c('r', 'T3'), tdA: c('g', 'T3'), escF: c('r', 'E1'), escA: c('g', 'E1'), revF: c('r', 'R2'), revA: c('g', 'R2'), nfF: c('r', 'NF'), nfA: c('g', 'NF') }; }
+async function jvSync(b) { // keep the Summary JV W/L in step with this bout
+  if (!b.dual || !b.r) return; const e = eventById(b.dual); if (!e) return;
+  const want = b.jv && b.res ? (b.res.w === 'r' ? 'W' : 'L') : null, had = b.jvSent || null;
+  if (want === had) return;
+  const rows = []; if (had) rows.push({ name: rosterName(b.r), last: lastName(b.r), w: had === 'W' ? -1 : 0, l: had === 'L' ? -1 : 0 });
+  if (want) rows.push({ name: rosterName(b.r), last: lastName(b.r), w: want === 'W' ? 1 : 0, l: want === 'L' ? 1 : 0 });
+  b.jvSent = want; // optimistic, so a second call can't double count
+  let res; try { res = await api({ action: 'jv', rows }); } catch (err) { res = null; }
+  if (!res || !res.ok || (res.rows || []).some(r => !r.ok)) { b.jvSent = had; toast(res && res.error === 'bad_action' ? 'JV wins/losses: the Google script needs the update first.' : 'JV wins/losses didn\'t save: ' + ((res && ((res.rows || []).map(r => r.why).filter(Boolean).join('; ') || res.detail || res.error)) || 'no connection')); return; }
+  await patch('matches/elims-' + e.date, [[['em', b.id, 'jvSent'], want]]);
+}
+function varsityRowSync(b) { // b is JV or gone: clear his varsity row unless he has a finished varsity bout in this dual
+  const other = dualBouts(b.dual).find(x => x.id !== b.id && x.r === b.r && !x.jv && x.res);
+  return other ? statsPush([other]) : statsPush([b], true).then(r => { if (r.ok) { const e = eventById(b.dual); patch('matches/elims-' + e.date, [[['em', b.id, 'statsAt'], null]]); } return r; });
+}
 async function dualSync(b) { // mirror a finished dual bout into the event's Matches entry
   if (!b.dual || !b.r) return; const e = eventById(b.dual); if (!e) return;
+  jvSync(b);
+  if (b.jv) { await patch('matches/' + b.dual, [[['bm', b.id], null]]); varsityRowSync(b); return; }
   if (!b.res) { await patch('matches/' + b.dual, [[['bm', b.id], null]]); statsPush([b], true).then(r => { if (r.ok) patch('matches/elims-' + e.date, [[['em', b.id, 'statsAt'], null]]); }); return; }
   const r = b.res, how = r.how === 'Inj. default' || r.how === 'DQ' ? 'Inj/DQ' : r.how; const { sc } = elimScore(b);
   const row = Object.assign({ id: b.id, n: b.n, w: b.r, wt: b.wt || '', opp: b.g === 'opp:' ? '' : rosterName(b.g), oppSchool: b.school || dualSchool(e), res: r.w === 'r' ? 'W' : 'L', how,
@@ -2082,16 +2113,20 @@ function viewDual(evId) {
   h += `<div class="toolbar"><select class="pick" id="dualev" aria-label="Dual">${evs.map(x => `<option value="${x.id}" ${x.id === evId ? 'selected' : ''}>${esc(short(x.date))} · ${esc(x.title)}</option>`).join('')}</select></div>`;
   h += `<div class="duscore"><div><span>Northampton</span><b>${t.us}</b></div><i>–</i><div><span>${esc(school)}</span><b>${t.them}</b></div><small>${done} of ${bs.length || 0} bouts finished</small></div>`;
   if (!bs.length) return h + `<div class="card empty"><h3>No bouts yet</h3><p class="muted">Tap “Next bout” when the first two wrestlers walk out.</p>${canEnter ? '<button class="btn primary" data-act="du-add">+ Next bout</button>' : ''}</div>`;
-  h += '<div class="card elist">' + bs.map(b => { const { sc } = elimScore(b); const live = !b.res && ((b.ev || []).length || (elimClk[b.id] && elimClk[b.id].on));
+  const rowH = b => { const { sc } = elimScore(b); const live = !b.res && ((b.ev || []).length || (elimClk[b.id] && elimClk[b.id].on));
     const pts = b.res ? (TEAMPTS[b.res.how] || 0) : 0;
-    return `<a class="elrow" href="#elim-${e.date}-${esc(b.id)}"><span class="eln"><b class="duwt">${esc(b.wt || '—')}</b><b class="red">${esc(rosterName(b.r))}</b><i>vs</i><b class="green">${esc(rosterName(b.g))}</b></span><span class="els ${b.res ? 'done' : live ? 'live' : ''}">${b.res ? `${esc(shortRes(b))}<em class="${b.res.w === 'r' ? 'up' : 'dn'}">+${pts} ${b.res.w === 'r' ? 'us' : 'them'}</em>` : live ? `${sc.r}-${sc.g}` : 'Not started'}</span></a>`; }).join('') + '</div>';
-  const fin = bs.filter(b => b.res && b.r), inSheet = fin.filter(b => b.statsAt).length;
-  h += `<div class="card" style="margin-top:12px"><div class="eyebrow">Stats sheet</div><p style="margin:4px 0 10px"><b>${inSheet} of ${fin.length}</b> finished bouts are in the stats sheet. Bouts go in by themselves when they end.</p>${canEnter && fin.length ? `<button class="btn ${inSheet < fin.length ? 'primary' : ''}" data-act="du-send">${inSheet < fin.length ? 'Send to stats sheet' : 'Send again'}</button>` : ''}</div>`;
+    return `<a class="elrow" href="#elim-${e.date}-${esc(b.id)}"><span class="eln"><b class="duwt">${esc(b.wt || '—')}</b><b class="red">${esc(rosterName(b.r))}</b><i>vs</i><b class="green">${esc(rosterName(b.g))}</b></span><span class="els ${b.res ? 'done' : live ? 'live' : ''}">${b.res ? `${esc(shortRes(b))}${b.jv ? `<em class="${b.res.w === 'r' ? 'up' : 'dn'}">JV ${b.res.w === 'r' ? 'win' : 'loss'}</em>` : `<em class="${b.res.w === 'r' ? 'up' : 'dn'}">+${pts} ${b.res.w === 'r' ? 'us' : 'them'}</em>`}` : live ? `${sc.r}-${sc.g}` : 'Not started'}</span></a>`; };
+  const vb = bs.filter(b => !b.jv), jb = bs.filter(b => b.jv);
+  if (vb.length) h += (jb.length ? '<h3 class="elh">Varsity</h3>' : '') + '<div class="card elist">' + vb.map(rowH).join('') + '</div>';
+  if (jb.length) h += '<h3 class="elh">JV <span class="muted" style="font-weight:600">· no team points · wins and losses go to the JV lists on the Summary tab</span></h3><div class="card elist">' + jb.map(rowH).join('') + '</div>';
+  const fin = bs.filter(b => b.res && b.r && !b.jv), inSheet = fin.filter(b => b.statsAt).length, jvFin = bs.filter(b => b.res && b.r && b.jv), jvIn = jvFin.filter(b => b.jvSent).length;
+  h += `<div class="card" style="margin-top:12px"><div class="eyebrow">Stats sheet</div><p style="margin:4px 0 10px"><b>${inSheet} of ${fin.length}</b> varsity bouts are in the stats sheet.${jvFin.length ? ` <b>${jvIn} of ${jvFin.length}</b> JV results are in the JV lists.` : ''} Bouts go in by themselves when they end.</p>${canEnter && (fin.length || jvFin.length) ? `<button class="btn ${inSheet < fin.length || jvIn < jvFin.length ? 'primary' : ''}" data-act="du-send">${inSheet < fin.length || jvIn < jvFin.length ? 'Send to stats sheet' : 'Send again'}</button>` : ''}</div>`;
   h += `<div class="elacts"><a class="btn light" href="#m-${esc(evId)}">See it in Matches</a><button class="btn ghost" data-act="du-copy">Copy rows instead</button></div>`;
   return h;
 }
 function openDualAdd(evId) {
   const e = eventById(evId); const bs = dualBouts(evId); const wt0 = nextWt(bs);
+  const lv0 = !!(bs.length && bs[bs.length - 1].jv);
   const oppList = ((DATA.oppRosters || {})[evId] || []).slice();
   const used = new Set(bs.map(b => b.g));
   const oppOpts = wt => '<option value="">Pick their wrestler</option>' + oppList.slice().sort((a, b) => ((b.wt === wt) - (a.wt === wt)) || ((parseFloat(a.wt) || 999) - (parseFloat(b.wt) || 999)) || a.name.localeCompare(b.name)).map(x => `<option value="${esc(x.name)}">${esc(x.name)}${x.wt ? ' · ' + esc(x.wt) : ''}${used.has('opp:' + x.name) ? ' (wrestled)' : ''}</option>`).join('') + '<option value="__other">Someone else (type the name)</option>';
@@ -2100,15 +2135,17 @@ function openDualAdd(evId) {
     <label class="stack">Weight<select id="du-wt"><option value="">Pick a weight</option>${ELIM_WTS.map(w => `<option ${w === wt0 ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
     <label class="stack elred">Northampton<select id="du-r">${opts(wt0)}</select></label>
     <label class="stack elgreen">${esc(dualSchool(e))}${oppList.length ? `<select id="du-gs">${oppOpts(wt0)}</select>` : ''}<input id="du-g" class="${oppList.length ? 'hide' : ''}" autocomplete="off" placeholder="Type the opponent's name" style="${oppList.length ? 'margin-top:6px' : ''}"></label>
+    <div class="stack"><span class="lab">Level</span><div class="perpick lvpick">${['Varsity', 'JV'].map(x => `<button type="button" data-lv="${x}" class="${(x === 'JV') === lv0 ? 'on' : ''}">${x}</button>`).join('')}</div></div>
     <div class="stack"><span class="lab">Period length</span><div class="perpick">${[120, 90, 60].map(x => `<button type="button" data-per="${x}" class="${x === 120 ? 'on' : ''}">${mmss(x)}</button>`).join('')}</div></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" data-close="1">Cancel</button><button class="btn primary" id="du-go">Start bout</button></div>
     <h3 class="elh">Forfeit at this weight</h3><div class="elwho"><button type="button" class="red" id="du-ffw">We win by forfeit</button><button type="button" class="green" id="du-ffl">We forfeit</button></div></div></div>`;
-  let perV = 120;
+  let perV = 120, jvV = lv0;
+  $('#layer').querySelectorAll('[data-lv]').forEach(bt => bt.onclick = () => { jvV = bt.dataset.lv === 'JV'; $('#layer').querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === bt)); });
   $('#du-wt').onchange = () => { $('#du-r').innerHTML = opts($('#du-wt').value); if ($('#du-gs')) { $('#du-gs').innerHTML = oppOpts($('#du-wt').value); $('#du-g').classList.add('hide'); } };
   if ($('#du-gs')) $('#du-gs').onchange = () => { const o = $('#du-gs').value === '__other'; $('#du-g').classList.toggle('hide', !o); if (o) $('#du-g').focus(); };
   const oppName = () => { const sel = $('#du-gs'); return sel && sel.value && sel.value !== '__other' ? sel.value : $('#du-g').value.trim(); };
   $('#layer').querySelectorAll('[data-per]').forEach(bt => bt.onclick = () => { perV = +bt.dataset.per; $('#layer').querySelectorAll('[data-per]').forEach(x => x.classList.toggle('on', x === bt)); });
-  const mk = (extra) => ({ id: uid(), n: Date.now(), wt: $('#du-wt').value, r: $('#du-r').value, g: 'opp:' + oppName(), per: perV, pi: 0, ev: [], dual: evId, school: dualSchool(e), ...extra });
+  const mk = (extra) => ({ id: uid(), n: Date.now(), wt: $('#du-wt').value, r: $('#du-r').value, g: 'opp:' + oppName(), per: perV, pi: 0, ev: [], dual: evId, school: dualSchool(e), jv: jvV, ...extra });
   const save = async (b, go) => { closeLayer(); await patch('matches/elims-' + e.date, [[['elim'], true], [['date'], e.date], [['em', b.id], b]]); if (b.res) await dualSync(b); if (go) location.hash = 'elim-' + e.date + '-' + b.id; else render(); };
   $('#du-go').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } if (!oppName() && !confirm('No opponent name. Start the bout anyway?')) return; save(mk({}), true); };
   $('#du-ffw').onclick = () => { if (!$('#du-wt').value) { toast('Pick the weight'); return; } if (!$('#du-r').value) { toast('Pick our wrestler'); return; } const b = mk({ g: 'opp:' }); b.res = { w: 'r', how: 'Forfeit', score: '', time: '', at: Date.now() }; save(b, false); toast('Forfeit win saved'); };
@@ -2136,7 +2173,7 @@ function sheetRow(b) { const s = elimScore(b).sc, r = b.res, win = r.w === 'r', 
     f(mine('Stall').filter(e => !e.p).length), f(mine('Stall').reduce((a, e) => a + (+e.p || 0), 0)), f(mine('Caution').length), f(win && ot ? 1 : 0), f(!win && ot ? 1 : 0)]; }
 async function copyText(txt, msg) { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (err) { $('#layer').innerHTML = `<div class="scrim"><div class="modal"><h2>Copy this</h2><textarea style="width:100%;min-height:120px">${esc(txt)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close="1">Done</button></div></div></div>`; } }
 function viewDualSheet(evId) {
-  const e = eventById(evId); const bs = dualBouts(evId).filter(b => b.res && b.r); const row = SHEETROW[dualSchool(e)] || dualSchool(e);
+  const e = eventById(evId); const bs = dualBouts(evId).filter(b => b.res && b.r && !b.jv); const row = SHEETROW[dualSchool(e)] || dualSchool(e);
   let h = `<div class="daynav"><a class="btn ghost" href="#dual-${esc(evId)}">← Dual</a></div><div class="pagehead"><div><h1>For the stats sheet</h1><p>Open the wrestler's tab, click column <b>B</b> (Opponent) in the <b>${esc(row)}</b> row, and paste. One paste fills Opponent through OT Losses.</p></div></div>`;
   if (!bs.length) return h + '<div class="card empty"><h3>No finished bouts yet</h3></div>';
   h += '<div class="card elist">' + bs.map(b => `<div class="elrow"><span class="eln"><b class="duwt">${esc(b.wt || '')}</b><b>${esc(lastName(b.r))}</b><i>tab · ${esc(shortRes(b))}</i></span><button class="btn primary" data-act="du-row" data-id="${esc(b.id)}">Copy row</button></div>`).join('') + '</div>';
@@ -2520,7 +2557,7 @@ document.addEventListener('click', async e => {
   if (act === 'du-add') { openDualAdd(route().startsWith('dual-') ? route().slice(5) : dualPick()); return; }
   if (act === 'du-copy') { await dualCopy(route().startsWith('dual-') ? route().slice(5) : dualPick()); return; }
   if (act === 'du-row') { const r = route(); const evId = r.slice(7); const b = dualBouts(evId).find(x => x.id === t.dataset.id); if (b) await copyText(sheetRow(b).join('\t'), `Copied ${lastName(b.r)}'s row. Paste it in column B.`); return; }
-  if (act === 'du-send') { const evId = route().startsWith('dual-') ? route().slice(5) : dualPick(); t.disabled = true; t.textContent = 'Sending…'; const r = await statsPush(dualBouts(evId).filter(b => b.res && b.r)); statsToast(r); render(); return; }
+  if (act === 'du-send') { const evId = route().startsWith('dual-') ? route().slice(5) : dualPick(); t.disabled = true; t.textContent = 'Sending…'; const all = dualBouts(evId); const r = await statsPush(all.filter(b => b.res && b.r && !b.jv)); for (const b of all.filter(b => b.jv && b.r)) { await jvSync(b); await varsityRowSync(b); } statsToast(r); render(); return; }
   if (act === 'du-next') { location.hash = 'dual-' + t.dataset.ev; return; }
   if (act && act.startsWith('el-')) { await elimAct(act, t); return; }
   if (act === 'retryload') { toast('Trying again…'); poll(); return; }
@@ -2632,7 +2669,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=b5d80b9ca2', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=2223cfa91b', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
