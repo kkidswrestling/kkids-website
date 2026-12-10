@@ -1434,7 +1434,7 @@ const claudeJVBusy = new Set();
 function applyClaudeJV() {
   const m = DATA.claudeJV || {}; const key = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
   Object.entries(m).forEach(([evId, names]) => { const want = new Set((names || []).map(key));
-    dualBouts(evId).forEach(b => { if (!b.r || b.jv || b.claudeJV || claudeJVBusy.has(b.id) || !want.has(key(rosterName(b.r)))) return;
+    dualBouts(evId).forEach(b => { if (!b.r || b.jv || b.claudeJV || claudeJVBusy.has(b.id) || !(want.has(key(rosterName(b.r))) || want.has(key(lastName(b.r))))) return;
       claudeJVBusy.add(b.id); const e = eventById(evId); b.jv = true; b.claudeJV = 1;
       patch('matches/elims-' + e.date, [[['em', b.id, 'jv'], true], [['em', b.id, 'claudeJV'], 1]]).then(() => dualSync(b)).then(() => toast('JV bout moved out of the varsity stats: ' + rosterName(b.r))); }); });
 }
@@ -2669,7 +2669,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=2223cfa91b', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=9290aec738', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
