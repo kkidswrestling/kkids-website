@@ -1446,9 +1446,9 @@ function tourRow(b) { const win = b.res === 'W', f = x => x || '', n = x => +x |
   return [b.opp || '', b.how === 'Forfeit' ? 'FF' : (b.score || ''), f(win ? 1 : 0), f(win ? 0 : 1), has(b.tp) ? +b.tp : '', '',
     f(win && b.how === 'Fall' ? 1 : 0), win && b.how === 'Fall' ? (b.time || '') : '', f(!win && b.how === 'Fall' ? 1 : 0), f(win && b.how === 'Tech fall' ? 1 : 0), f(win && b.how === 'Major' ? 1 : 0),
     n(b.tdF), n(b.tdA), has(b.p3) ? n(b.p3) : '', f(n(b.stW)), f(n(b.stP)), f(n(b.caut)), f(win && b.ot ? 1 : 0), f(!win && b.ot ? 1 : 0)]; }
-async function tourPush(id) { // -> {ok, sent, fails, off} (same shape as statsPush, for statsToast)
+async function tourPush(id, docs) { // -> {ok, sent, fails, off} (same shape as statsPush, for statsToast); docs: the event docs to use in place of st.matches
   const ids = tourEvents(id); const base = tourBase(eventById(id)); const label = TSHEET[base] || base; const by = {};
-  ids.forEach((eid, di) => ((st.matches[eid] || {}).bouts || []).forEach((b, i) => { if (b.w && b.res && !b.jv) (by[b.w] = by[b.w] || []).push(Object.assign({ _d: di, _i: i }, b)); }));
+  ids.forEach((eid, di) => (((docs && docs[eid]) || st.matches[eid] || {}).bouts || []).forEach((b, i) => { if (b.w && b.res && !b.jv) (by[b.w] = by[b.w] || []).push(Object.assign({ _d: di, _i: i }, b)); }));
   const rows = Object.entries(by).map(([w, bs]) => { bs.sort((a, b) => a._d - b._d || (a.n || 0) - (b.n || 0) || a._i - b._i); return { name: rosterName(w), last: lastName(w), event: [label, base], bouts: bs.map(tourRow) }; });
   if (!rows.length) return { ok: true, sent: 0, fails: [] };
   let res; try { res = await api({ action: 'tstats', rows }); } catch (err) { return { ok: false, off: 'No connection. Tap "Send to stats sheet" again when you have signal.' }; }
@@ -1477,16 +1477,16 @@ function applyClaudeTour() {
     (async () => {
       for (const id of c.events) { docs[id].claudeDone = (docs[id].claudeDone || []).concat(c.key); st.matches[id] = docs[id]; await write('matches/' + id, docs[id]); }
       render(); toast(`${c.label}: ${n} bouts added to Matches${miss.size ? '. Not on the roster: ' + [...miss].join(', ') : ''}`);
-      await W8(2600); claudeTourStats(c);
+      await W8(2600); claudeTourStats(c, docs);
     })();
   }
   // the stats sheet half keeps trying on each head-coach load until the sheet takes it (e.g. before the Code.gs update)
   for (const c of list) if (!claudeTourBusy.has('s:' + c.key) && c.events.some(id => ((st.matches[id] || {}).claudeDone || []).includes(c.key)) && !c.events.some(id => ((st.matches[id] || {}).claudeStats || []).includes(c.key))) claudeTourStats(c);
 }
 const W8 = ms => new Promise(r => setTimeout(r, ms));
-async function claudeTourStats(c) {
+async function claudeTourStats(c, docs) {
   if (claudeTourBusy.has('s:' + c.key)) return; claudeTourBusy.add('s:' + c.key);
-  const r = await tourPush(c.events[0]);
+  const r = await tourPush(c.events[0], docs);
   if (r.ok && r.sent) { const id = c.events[0]; await patch('matches/' + id, [[['claudeStats'], ((st.matches[id] || {}).claudeStats || []).concat(c.key)]]); statsToast(r); }
   else if (!(r.off || '').includes('Code.gs')) statsToast(r);
 }
@@ -2723,7 +2723,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=5561c94c26', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=e2a511cf6f', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
