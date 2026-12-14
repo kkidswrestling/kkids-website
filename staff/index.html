@@ -1477,9 +1477,18 @@ function applyClaudeTour() {
     (async () => {
       for (const id of c.events) { docs[id].claudeDone = (docs[id].claudeDone || []).concat(c.key); st.matches[id] = docs[id]; await write('matches/' + id, docs[id]); }
       render(); toast(`${c.label}: ${n} bouts added to Matches${miss.size ? '. Not on the roster: ' + [...miss].join(', ') : ''}`);
-      const r = await tourPush(c.events[0]); setTimeout(() => statsToast(r), 2600);
+      await W8(2600); claudeTourStats(c);
     })();
   }
+  // the stats sheet half keeps trying on each head-coach load until the sheet takes it (e.g. before the Code.gs update)
+  for (const c of list) if (!claudeTourBusy.has('s:' + c.key) && c.events.some(id => ((st.matches[id] || {}).claudeDone || []).includes(c.key)) && !c.events.some(id => ((st.matches[id] || {}).claudeStats || []).includes(c.key))) claudeTourStats(c);
+}
+const W8 = ms => new Promise(r => setTimeout(r, ms));
+async function claudeTourStats(c) {
+  if (claudeTourBusy.has('s:' + c.key)) return; claudeTourBusy.add('s:' + c.key);
+  const r = await tourPush(c.events[0]);
+  if (r.ok && r.sent) { const id = c.events[0]; await patch('matches/' + id, [[['claudeStats'], ((st.matches[id] || {}).claudeStats || []).concat(c.key)]]); statsToast(r); }
+  else if (!(r.off || '').includes('Code.gs')) statsToast(r);
 }
 function applyClaudeRoster() {
   const list = DATA.claudeRoster || []; if (!st.loaded || !list.length || !Object.keys(st.roster).length) return; // never from the saved copy
@@ -2714,7 +2723,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=49495fce1a', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=5561c94c26', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
