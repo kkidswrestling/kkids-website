@@ -867,6 +867,7 @@ function render() {
   if (canEdit && st.loaded) applyClaudeTour();
   if (canEdit && st.loaded) applyP3Fix();
   if (canEdit && st.loaded) applyClaudeTourFix();
+  if (canEdit && st.loaded) applyClaudeDualFix();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1513,6 +1514,26 @@ function applyClaudeTourFix() {
       if (r.ok && !r.fails.length) toast(`${c.label}: 3rd period points fixed on ${n} bouts and resent to the stats sheet`); else statsToast(r);
     })();
   }
+}
+let dualFixBusy = false;
+async function applyClaudeDualFix() {
+  if (dualFixBusy) return; const todo = [];
+  for (const f of (DATA.claudeDualFix || [])) {
+    const b = dualBouts(f.ev).find(x => x.r && !x.jv && x.res && lastName(x.r).toLowerCase() === f.last.toLowerCase());
+    if (b && !(b.claudeFix || []).includes(f.key)) todo.push([f, b]);
+  }
+  if (!todo.length) return; dualFixBusy = true; const sent = [];
+  try {
+    for (const [f, b] of todo) {
+      const e = eventById(f.ev); const sets = [];
+      if (f.g !== undefined) { b.g = 'opp:' + f.g; sets.push([['em', b.id, 'g'], b.g]); }
+      if (f.res) { b.res = Object.assign({}, b.res, f.res); sets.push([['em', b.id, 'res'], b.res]); }
+      b.claudeFix = (b.claudeFix || []).concat(f.key); sets.push([['em', b.id, 'claudeFix'], b.claudeFix]);
+      await patch('matches/elims-' + e.date, sets); await dualSync(b); sent.push(b);
+    }
+    const r = await statsPush(sent); render();
+    if (r.ok && !r.fails.length) toast(`Fixed ${sent.length} dual bouts from the book and resent them to the stats sheet`); else statsToast(r);
+  } finally { dualFixBusy = false; }
 }
 function applyClaudeRoster() {
   const list = DATA.claudeRoster || []; if (!st.loaded || !list.length || !Object.keys(st.roster).length) return; // never from the saved copy
@@ -2747,7 +2768,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=39057c8cf7', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=70c15ea6b5', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
