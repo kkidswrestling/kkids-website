@@ -549,6 +549,7 @@ body.olon .toast { bottom: 84px; z-index: 61; }
 .ldgrid ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .ldgrid li span { display: block; font-weight: 700; color: var(--accent); }
 .ldgrid li small { display: block; }
+.ldbtns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .ldhow { margin-top: 16px; } .ldhow p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 @media (max-width: 760px) { .ldgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .ldgrid, .ldpod { grid-template-columns: minmax(0, 1fr); } }
@@ -1599,9 +1600,25 @@ function leaderData() {
 }
 function liftDetail(t, noBw) { const w = parseFloat(t.w) || 0, bw = Math.round(t.bw); return (t.bwLift ? (w > 0 ? `+${w} lbs × ${t.r} reps` : `${t.r} reps`) : `${w} lbs × ${t.r} reps`) + (noBw ? '' : ` · weighed ${bw}`); }
 function liftVal(t) { return t.ratio > 0 ? `${t.ratio.toFixed(2)}× body weight` : `Body weight × ${esc(t.r)}`; }
+function claudeData() {
+  const L = ['KONKRETE KIDS CROSSFIT + LIFT DATA (Coaches\' Room, copied ' + todayIso() + ')', '', 'ROSTER (active): ' + roster(true).map(x => x.name).join('; ')];
+  const inactive = Object.values(st.roster).filter(x => x.active === false).map(x => x.name); if (inactive.length) L.push('INACTIVE: ' + inactive.join('; '));
+  L.push('', 'CROSSFITS (date | workout | scoring | name: score, * = modified (note))');
+  for (const d of Object.keys(st.cf).sort()) { const c = st.cf[d] || {}; const t = c.times || {}; const ids = Object.keys(t).filter(id => String(t[id]).trim() !== ''); if (!ids.length) continue;
+    L.push(`${d} | ${cfName(d)} | ${cfHigh(d) ? 'higher wins' : 'lower wins'}`);
+    L.push('  ' + ids.map(id => `${rosterName(id)}: ${String(t[id]).trim()}${c.mod && c.mod[id] ? ' * (' + c.mod[id] + ')' : ''}`).join('; ')); }
+  L.push('', 'LIFTS (date | name | body weight that day | lift weight x reps; chin-up and dip weight = added)');
+  const rows = [];
+  for (const [id, x] of Object.entries(st.lifts || {})) for (const [d, day] of Object.entries((x && x.log) || {})) {
+    const sets = LIFTS.filter(([k]) => day[k] && (String(day[k].w || '').trim() || String(day[k].r || '').trim())).map(([k, n]) => `${n} ${String(day[k].w || '').trim() || 'BW'}x${String(day[k].r || '').trim() || '?'}`); if (!sets.length) continue;
+    const bw = weightOf(d, id) || +((lastWeight(id, d) || {}).w || 0) || parseFloat((st.roster[id] || {}).wt) || '';
+    rows.push([d, rosterName(id), `${d} | ${rosterName(id)} | ${bw || '?'} | ${sets.join(', ')}`]); }
+  rows.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1).forEach(r => L.push(r[2]));
+  return L.join('\n');
+}
 function viewLeaders() {
   const L = leaderData();
-  let h = `<div class="pagehead"><div><h1>Leaders</h1><p>CrossFit standings and lift leaders. Share the image with the team; it shows the top 15.</p></div><div class="right"><button class="btn primary" data-act="shareboard">Share image</button></div></div>`;
+  let h = `<div class="pagehead"><div><h1>Leaders</h1><p>CrossFit standings and lift leaders. Share the image with the team; it shows the top 15.</p></div><div class="right"><div class="ldbtns"><button class="btn" data-act="claudedata">Copy data for Claude</button><button class="btn primary" data-act="shareboard">Share image</button></div></div></div>`;
   h += '<h2 class="sect">CrossFit standings</h2>';
   if (!L.stand.length) h += '<div class="card empty"><h3>No CrossFit scores yet</h3><p class="muted">Standings fill in once times are entered.</p></div>';
   else { h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>#</th><th>Wrestler</th><th class="num">Points</th><th class="num">CrossFits</th><th class="num">PRs</th></tr></thead><tbody>';
@@ -2670,6 +2687,7 @@ document.addEventListener('click', async e => {
   if (act === 'attnoteclose') { const i = document.querySelector('.attin[data-id="' + t.dataset.id + '"]'); attNoteOpen = null; if (i) await saveAttNote(t.dataset.id, i.value); render(); return; }
   if (act === 'attnoteclear') { attNoteOpen = null; await saveAttNote(t.dataset.id, ''); render(); return; }
   if (act === 'shareboard') { await shareBoard(); return; }
+  if (act === 'claudedata') { await copyText(claudeData(), 'Copied. Paste it into your Claude chat.'); return; }
   if (act === 'oladd') { const ol = document.querySelector('[data-ol="' + t.dataset.k + '"]'); if (ol) { const rows = ol.querySelectorAll('.olr'); const last = rows[rows.length - 1]; const ta = last && last.querySelector('.olt'); if (ta && !ta.value.trim()) { ta.focus(); return; } const r = olMake(0, ''); ol.appendChild(r); olFit(r); r.querySelector('.olt').focus(); } return; }
   if (act === 'cadd' || act === 'cskip') { await claudeAdd(s, t.dataset.id, act === 'cadd'); return; }
   if (act === 'copyplan') { await copyPlan(s); return; }
@@ -2768,7 +2786,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=70c15ea6b5', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=d3d6e2ac85', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
