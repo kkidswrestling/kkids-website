@@ -865,6 +865,7 @@ function render() {
   if (canEdit) applyClaudeRoster();
   if (canEdit && st.loaded) applyClaudeJV();
   if (canEdit && st.loaded) applyClaudeTour();
+  if (canEdit && st.loaded) applyP3Fix();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1489,6 +1490,14 @@ async function claudeTourStats(c, docs) {
   const r = await tourPush(c.events[0], docs);
   if (r.ok && r.sent) { const id = c.events[0]; await patch('matches/' + id, [[['claudeStats'], ((st.matches[id] || {}).claudeStats || []).concat(c.key)]]); statsToast(r); }
   else if (!(r.off || '').includes('Code.gs')) statsToast(r);
+}
+let p3FixBusy = false;
+async function applyP3Fix() {
+  if (p3FixBusy) return; const all = [];
+  Object.keys(st.matches || {}).filter(k => k.startsWith('elims-')).forEach(k => Object.values((st.matches[k] || {}).em || {}).forEach(b => { if (b && b.dual && b.res && b.r && !b.jv && b.statsAt && !b.p3v) all.push(b); }));
+  if (!all.length) return; p3FixBusy = true;
+  try { const r = await statsPush(all); if (r.ok && !r.fails.length) { const sets = {}; all.forEach(b => { const d = eventById(b.dual).date; (sets[d] = sets[d] || []).push([['em', b.id, 'p3v'], 1]); }); for (const d of Object.keys(sets)) await patch('matches/elims-' + d, sets[d]); toast(`3rd period points fixed on ${all.length} dual bout${all.length === 1 ? '' : 's'} in the stats sheet`); } }
+  finally { p3FixBusy = false; }
 }
 function applyClaudeRoster() {
   const list = DATA.claudeRoster || []; if (!st.loaded || !list.length || !Object.keys(st.roster).length) return; // never from the saved copy
@@ -2222,7 +2231,7 @@ function sheetRow(b) { const s = elimScore(b).sc, r = b.res, win = r.w === 'r', 
   return [b.g === 'opp:' ? 'Forfeit' : rosterName(b.g), r.how === 'Forfeit' ? 'FF' : `${s.r}-${s.g}`, f(win ? 1 : 0), f(win ? 0 : 1), win ? TEAMPTS[r.how] || 0 : 0, win ? TEAMPTS[r.how] || 0 : 0,
     f(win && r.how === 'Fall' ? 1 : 0), win && r.how === 'Fall' ? r.time : '', f(!win && r.how === 'Fall' ? 1 : 0), f(win && r.how === 'Tech fall' ? 1 : 0), f(win && r.how === 'Major' ? 1 : 0),
     ev.filter(e => e.s === 'r' && e.k === 'T3').length, ev.filter(e => e.s === 'g' && e.k === 'T3').length,
-    ev.filter(e => e.s === 'r' && e.pi === 2).reduce((a, e) => a + (+e.p || 0), 0),
+    ev.filter(e => e.pi === 2).reduce((a, e) => a + (e.s === 'r' ? 1 : -1) * (+e.p || 0), 0),
     f(mine('Stall').filter(e => !e.p).length), f(mine('Stall').reduce((a, e) => a + (+e.p || 0), 0)), f(mine('Caution').length), f(win && ot ? 1 : 0), f(!win && ot ? 1 : 0)]; }
 async function copyText(txt, msg) { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (err) { $('#layer').innerHTML = `<div class="scrim"><div class="modal"><h2>Copy this</h2><textarea style="width:100%;min-height:120px">${esc(txt)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close="1">Done</button></div></div></div>`; } }
 function viewDualSheet(evId) {
@@ -2723,7 +2732,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=11443018aa', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=1ebf238339', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
