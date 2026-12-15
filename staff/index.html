@@ -2135,7 +2135,7 @@ function openElimEnd(b, path, k) {
 }
 function fmtTime(raw) { raw = String(raw || '').trim(); if (!raw) return ''; let m, s2;
   if (/^\d{1,2}[:.;]\d{2}$/.test(raw)) { [m, s2] = raw.split(/[:.;]/).map(Number); } else if (/^\d{1,4}$/.test(raw)) { const n = raw.padStart(3, '0'); m = +n.slice(0, -2); s2 = +n.slice(-2); } else return '';
-  return s2 < 60 ? m + ':' + String(s2).padStart(2, '0') : ''; }
+  return s2 < 60 && (m || s2) ? m + ':' + String(s2).padStart(2, '0') : ''; }
 async function elimEnd(b, path, how, w, k, tm) {
   const { sc } = elimScore(b); if (!w) w = sc.r > sc.g ? 'r' : sc.g > sc.r ? 'g' : ''; if (!w) { toast('The score is tied'); return; }
   const c = k.c; c.left = k.left; c.on = false; elimClk[b.id] = c; elimSaveClk();
@@ -2747,7 +2747,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=10a25a5844', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=39057c8cf7', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
