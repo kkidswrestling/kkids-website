@@ -1959,3 +1959,90 @@ alt = "Northampton wrestlers in orange-and-black letter jackets pose in the weig
 widths = [640, 1200, 1800, 2400]
 file = "originals/batch20_team-2026-27.jpg"
 
+
+# ---------------------------------------------------------------- Dec. 2026: Notre Dame-Green Pond, Whitehall, Ironman
+# Ironman: Joe's own photos and two FloWrestling broadcast frames (Joe, Dec. 16, 2026). NDGP: Saed Hindash photos, used with permission (Joe, Dec. 16, 2026).
+[[photo]]
+id = "ironman-2026-ballard-final"
+source = "FloWrestling, Dec. 2026"
+season = "2026-27"
+alt = "Gabe Ballard roars after his 21–4 technical fall in the 150-pound Ironman final; the Flo scoreboard reads Reynolds 4, Ballard 21"
+caption = "Ballard's 21–4 technical fall in the final. (FloWrestling broadcast)"
+widths = [640, 1200, 1800, 2074]
+file = "originals/batch21_ironman-2026-ballard-final.jpg"
+
+[[photo]]
+id = "ironman-2026-ballard-raised"
+source = "FloWrestling, Dec. 2026"
+season = "2026-27"
+alt = "The referee raises Gabe Ballard's hand after the 150-pound Ironman final"
+caption = "The referee raises Ballard's hand as the 150-pound champion. (FloWrestling broadcast)"
+widths = [640, 1200, 1800]
+file = "originals/batch21_ironman-2026-ballard-raised.jpg"
+
+[[photo]]
+id = "ironman-2026-ballard-ow"
+source = "Coach Provini, Dec. 2026"
+season = "2026-27"
+alt = "Gabe Ballard on the Walsh Jesuit mat with his Ironman champion's medal and the Barger Outstanding Wrestler Award"
+caption = "Ballard with his champion's medal and the Barger Outstanding Wrestler Award."
+widths = [480, 900, 1400]
+file = "originals/batch21_ironman-2026-ballard-ow.jpg"
+
+[[photo]]
+id = "ironman-2026-ballard-podium"
+source = "Coach Provini, Dec. 2026"
+season = "2026-27"
+alt = "Gabe Ballard stands on the top step of the 150-pound Ironman podium holding the bracket"
+caption = "On top of the 150-pound podium."
+widths = [640, 1200, 1800]
+file = "originals/batch21_ironman-2026-ballard-podium.jpg"
+
+[[photo]]
+id = "ironman-2026-ballard-coaches"
+source = "Coach Provini, Dec. 2026"
+season = "2026-27"
+alt = "Gabe Ballard holds the 150-pound Ironman bracket with three Northampton coaches"
+caption = "Ballard and the bracket with his coaches."
+widths = [640, 1200, 1800]
+file = "originals/batch21_ironman-2026-ballard-coaches.jpg"
+
+[[photo]]
+id = "ironman-2026-team-pizza"
+source = "Coach Provini, Dec. 2026"
+season = "2026-27"
+alt = "Northampton wrestlers share pizza at a long table in the team hotel during the Ironman"
+caption = "Pizza at the team hotel after Saturday's finals."
+widths = [640, 1200, 1800]
+file = "originals/batch21_ironman-2026-team-pizza.jpg"
+
+[[photo]]
+id = "ndgp-2026-coach"
+source = "Saed Hindash, Dec. 2026"
+season = "2026-27"
+alt = "Coach Provini slaps hands with a Northampton wrestler in headgear before his bout against Notre Dame-Green Pond"
+caption = "Ready to go against Notre Dame-Green Pond."
+credit = "Saed Hindash"
+widths = [500]
+file = "originals/batch21_ndgp-2026-coach.jpg"
+
+[[photo]]
+id = "ndgp-2026-bench"
+source = "Saed Hindash, Dec. 2026"
+season = "2026-27"
+alt = "The Northampton bench yells encouragement during the Notre Dame-Green Pond dual"
+caption = "The bench gets loud at the home opener."
+credit = "Saed Hindash"
+widths = [500]
+file = "originals/batch21_ndgp-2026-bench.jpg"
+
+[[photo]]
+id = "ndgp-2026-talk"
+source = "Saed Hindash, Dec. 2026"
+season = "2026-27"
+alt = "Coach Provini talks with a Northampton wrestler between bouts against Notre Dame-Green Pond"
+caption = "A word between bouts at the home opener."
+credit = "Saed Hindash"
+widths = [500]
+file = "originals/batch21_ndgp-2026-talk.jpg"
+

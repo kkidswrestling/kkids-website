@@ -2,6 +2,23 @@
 # Only post things that happened; keep each one short. Optional gallery = [photo ids] shows under the story; links = [[title, url]] adds a Read more list.
 
 [[post]]
+slug = "ironman-ndgp-whitehall-2026"
+date = 2026-12-16
+title = "Ballard wins the Ironman and its Outstanding Wrestler award"
+summary = "Gabe Ballard went 5–0 to win 150 pounds at the Bill Barger Ironman and was named the tournament's Outstanding Wrestler. The Kids also opened with Notre Dame-Green Pond and won at Whitehall."
+links_title = "Read more"
+links = [["InterMat: 2026 Ironman final results", "https://intermatwrestle.com/articles.html/high-school/2026-ironman-final-results-r101392"], ["FloWrestling: 2026 Bill Barger Ironman results", "https://www.flowrestling.org/articles/16569591-2026-bill-barger-ironman-results"]]
+photo = "ironman-2026-ballard-final"
+gallery = ["ironman-2026-ballard-ow", "ironman-2026-ballard-podium", "ironman-2026-ballard-raised", "ironman-2026-ballard-coaches", "ironman-2026-team-pizza", "ndgp-2026-bench", "ndgp-2026-coach", "ndgp-2026-talk"]
+body = [
+  "Senior Gabe Ballard won the 150-pound title at the Bill Barger Ironman, December 11 and 12 at Walsh Jesuit High School in Cuyahoga Falls, Ohio, and received the Barger Outstanding Wrestler Award. The Ironman is one of the toughest high school tournaments in the country, and this was Ballard's third time placing there and his first title.",
+  "The top seed at 150, Ballard won all five of his matches. He beat Waylen Denkins 7–2, Timmy Boda 5–0 and Raymond Fitzgerald 7–2 on Friday. On Saturday he beat Colin Rutlin by a 15–0 technical fall in the semifinals, then won the final over Indiana's Braylon Reynolds by a 21–4 technical fall.",
+  "Junior Brayden Wenrich, the top seed at 126, opened with a technical fall and two pins to reach the semifinals and finished sixth. Carter Chlebove and Davi Glykas also won matches, and Northampton finished 20th in the team standings with 47.5 points.",
+  "The Kids opened the dual season at home on December 5 against Notre Dame-Green Pond, which won the team title at last season's District XI tournament, and fell 46–28. Ballard and Glykas won by fall, Wenrich and Chlebove won by technical fall, and Logan Rusnock won by forfeit.",
+  "Four days later the Kids won at Whitehall, 41–25. Ben Schoeneberger, Cade Strauss, Wenrich, Glykas and Ballard all won by fall, Wenrich in 46 seconds. Chlebove added a technical fall, and Giuliano Labbadia and Joell Small won by decision.",
+]
+
+[[post]]
 slug = "team-store-2026"
 date = 2026-11-10
 title = "Team gear store is open"

@@ -24,6 +24,8 @@ time = "1:00 PM"
 opponent = "Notre Dame-Green Pond"
 kind = "dual"
 home = true
+result = "L"
+score = "46-28"
 
 [[event]]
 date = 2026-12-09
@@ -32,6 +34,8 @@ opponent = "Whitehall"
 kind = "dual"
 league = true
 location = "Whitehall High School, Whitehall, PA"
+result = "W"
+score = "41-25"
 
 [[event]]
 date = 2026-12-11
@@ -40,6 +44,8 @@ time = "5:00 PM"
 opponent = "Walsh Ironman"
 kind = "tournament"
 location = "Walsh Jesuit High School, Cuyahoga Falls, OH"
+result = "20th"
+score = "47.5 pts"
 
 [[event]]
 date = 2026-12-16
