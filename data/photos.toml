@@ -2046,3 +2046,12 @@ credit = "Saed Hindash"
 widths = [500]
 file = "originals/batch21_ndgp-2026-talk.jpg"
 
+
+[[photo]]
+id = "coach-paukovits"
+source = "Team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Coach John Paukovits"
+crop = [294, 0, 1353, 1059]
+widths = [480, 800]
+file = "originals/batch20_coach-paukovits-2026-27.jpg"
