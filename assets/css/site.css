@@ -1591,3 +1591,5 @@ a.vf-link:hover .vf-play, a.vf-link:focus-visible .vf-play { background: var(--o
 .wr-hl span { display: block; }
 .wr-hl span + span { margin-top: 3px; }
 .wr-card:not(.light) .wr-hl { border-top-color: rgba(255,255,255,.14); }
+.poster-card img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.poster-card a { display: block; }

@@ -2075,3 +2075,12 @@ crop = [146, 138, 1676, 2178]
 widths = [480, 900]
 file = "originals/batch20_joell-small-2026-27.jpg"
 
+
+[[photo]]
+id = "poster-2026-27"
+source = "2026-27 team poster (Joe, Dec. 16, 2026)"
+season = "2026-27"
+alt = "The 2026-27 Northampton Wrestling team poster: wrestlers in letter jackets in the weight room under the Konkrete Kids logo, with the slogan Tradition Never Graduates, the full season schedule and sponsor logos"
+caption = "The 2026–27 team poster."
+widths = [480, 900, 1479]
+file = "originals/batch21_poster-2026-27.jpg"

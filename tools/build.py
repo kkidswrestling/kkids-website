@@ -899,7 +899,14 @@ def build_schedule():
       {schedule_list(evs)}
       <div class="prose ev-follow">{follow}</div>
     </div>'''
-        side = f'<div class="ev-side">{cal}{official}{path}</div>'
+        poster = ""
+        if "poster-2026-27" in PHOTOS and res["season"] == PHOTOS["poster-2026-27"].get("season", "").replace("-", "–"):
+            pw = MANIFEST["poster-2026-27"]["widths"][-1]
+            poster = (f'<aside class="note-card poster-card"><h3>{res["season"]} team poster</h3>'
+                      f'<a href="{largest(R, "poster-2026-27")}" data-lightbox="poster" data-caption="The {res["season"]} team poster." data-w="{pw[0]}" data-h="{pw[1]}">'
+                      f'{picture(R, "poster-2026-27", "(min-width: 900px) 340px, 100vw")}</a>'
+                      f'<p class="fine">Tap to see it full size.</p></aside>')
+        side = f'<div class="ev-side">{poster}{cal}{official}{path}</div>'
         intro, desc = (f"Every {res['season']} varsity dual and tournament, with times and places, and a calendar you can add to your phone.",
                        f"{res['season']} Northampton wrestling schedule: every varsity dual and tournament, with times, locations, and a phone calendar.")
     else:
