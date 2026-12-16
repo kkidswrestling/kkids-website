@@ -2055,3 +2055,23 @@ alt = "Coach John Paukovits"
 crop = [294, 0, 1353, 1059]
 widths = [480, 800]
 file = "originals/batch20_coach-paukovits-2026-27.jpg"
+
+# Rusnock and Small: cutouts from the 2025 team poster (Joe, Dec. 16, 2026), background removed and set on charcoal to match the photo-day headshots.
+[[photo]]
+id = "roster-logan-rusnock-2026-27"
+source = "2025 team poster (Joe, Dec. 16, 2026)"
+season = "2026-27"
+alt = "Logan Rusnock in his Northampton singlet"
+crop = [155, 123, 1471, 1878]
+widths = [480, 900]
+file = "originals/batch20_logan-rusnock-2026-27.jpg"
+
+[[photo]]
+id = "roster-joell-small-2026-27"
+source = "2025 team poster (Joe, Dec. 16, 2026)"
+season = "2026-27"
+alt = "Joell Small in his Northampton singlet"
+crop = [146, 138, 1676, 2178]
+widths = [480, 900]
+file = "originals/batch20_joell-small-2026-27.jpg"
+
