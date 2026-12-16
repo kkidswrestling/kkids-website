@@ -1767,3 +1767,195 @@ season = "2026-27"
 alt = "Northampton Wrestling team store gear: a white hoodie, a gray Nike long-sleeve shirt and a black and white trucker hat, each with the Northampton Wrestling logo."
 widths = [640, 1000]
 file = "originals/gear-store-2026-card.jpg"
+
+# ---------------------------------------------------------------- 2026-27 roster headshots
+# Team photo shoot, Nov. 27, 2026 (Coach Provini, Dec. 16, 2026). Names matched by Joe from a numbered sheet.
+# The shoot's files were run through Google Photos' AI enhance (real photos, not AI-generated); Joe sent them for the site.
+[[photo]]
+id = "roster-gabe-ballard-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Gabe Ballard in his Northampton singlet, in front of a black mat wall"
+crop = [96, 0, 1407, 1748]
+widths = [480, 900]
+file = "originals/batch20_gabe-ballard-2026-27.jpg"
+
+[[photo]]
+id = "roster-carter-chlebove-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Carter Chlebove in his Northampton singlet, in front of a black mat wall"
+crop = [278, 225, 1951, 2456]
+widths = [480, 900]
+file = "originals/batch20_carter-chlebove-2026-27.jpg"
+
+[[photo]]
+id = "roster-brayden-wenrich-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Brayden Wenrich in his Northampton singlet, in front of a black mat wall"
+crop = [265, 19, 1295, 1392]
+widths = [480, 900]
+file = "originals/batch20_brayden-wenrich-2026-27.jpg"
+
+[[photo]]
+id = "roster-zach-hartzell-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Zach Hartzell in his Northampton singlet, in front of a black mat wall"
+crop = [210, 0, 866, 874]
+widths = [480, 900]
+file = "originals/batch20_zach-hartzell-2026-27.jpg"
+
+[[photo]]
+id = "roster-ben-schoeneberger-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Ben Schoeneberger in his Northampton singlet, in front of a black mat wall"
+crop = [139, 0, 1429, 1720]
+widths = [480, 900]
+file = "originals/batch20_ben-schoeneberger-2026-27.jpg"
+
+[[photo]]
+id = "roster-cade-strauss-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Cade Strauss in his Northampton singlet, in front of a black mat wall"
+crop = [281, 0, 1409, 1504]
+widths = [480, 900]
+file = "originals/batch20_cade-strauss-2026-27.jpg"
+
+[[photo]]
+id = "roster-giuliano-labbadia-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Giuliano Labbadia in his Northampton singlet, in front of a black mat wall"
+crop = [490, 0, 1474, 1311]
+widths = [480, 900]
+file = "originals/batch20_giuliano-labbadia-2026-27.jpg"
+
+[[photo]]
+id = "roster-davi-glykas-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Davi Glykas in his Northampton singlet, in front of a black mat wall"
+crop = [250, 9, 898, 874]
+widths = [480, 900]
+file = "originals/batch20_davi-glykas-2026-27.jpg"
+
+[[photo]]
+id = "roster-johan-santana-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Johan Santana in his Northampton singlet, in front of a black mat wall"
+crop = [273, 1, 868, 794]
+widths = [480, 900]
+file = "originals/batch20_johan-santana-2026-27.jpg"
+
+[[photo]]
+id = "roster-logan-noe-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Logan Noe in his Northampton singlet, in front of a black mat wall"
+crop = [346, 0, 2046, 2267]
+widths = [480, 900]
+file = "originals/batch20_logan-noe-2026-27.jpg"
+
+[[photo]]
+id = "roster-rocco-bara-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Rocco Bara in his Northampton singlet, in front of a black mat wall"
+crop = [83, 0, 709, 835]
+widths = [480, 900]
+file = "originals/batch20_rocco-bara-2026-27.jpg"
+
+[[photo]]
+id = "roster-joshua-silfies-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Joshua Silfies in his Northampton singlet, in front of a black mat wall"
+crop = [186, 0, 1497, 1748]
+widths = [480, 900]
+file = "originals/batch20_joshua-silfies-2026-27.jpg"
+
+[[photo]]
+id = "roster-ashton-shibla-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Ashton Shibla in his Northampton singlet, in front of a black mat wall"
+crop = [0, 0, 1222, 1629]
+widths = [480, 900]
+file = "originals/batch20_ashton-shibla-2026-27.jpg"
+
+[[photo]]
+id = "roster-jeyhis-kirk-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Jeyhis Kirk in his Northampton singlet, in front of a black mat wall"
+crop = [352, 0, 1663, 1748]
+widths = [480, 900]
+file = "originals/batch20_jeyhis-kirk-2026-27.jpg"
+
+[[photo]]
+id = "roster-riggins-ogrady-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Riggins O’Grady in his Northampton singlet, in front of a black mat wall"
+crop = [257, 0, 1375, 1491]
+widths = [480, 900]
+file = "originals/batch20_riggins-ogrady-2026-27.jpg"
+
+[[photo]]
+id = "roster-evan-roll-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Evan Roll in his Northampton singlet, in front of a black mat wall"
+crop = [1, 0, 1312, 1748]
+widths = [480, 900]
+file = "originals/batch20_evan-roll-2026-27.jpg"
+
+[[photo]]
+id = "roster-levi-gieske-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Levi Gieske in his Northampton singlet, in front of a black mat wall"
+crop = [320, 0, 1319, 1332]
+widths = [480, 900]
+file = "originals/batch20_levi-gieske-2026-27.jpg"
+
+[[photo]]
+id = "roster-mason-derhammer-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Mason Derhammer in his Northampton singlet, in front of a black mat wall"
+crop = [329, 0, 1640, 1748]
+widths = [480, 900]
+file = "originals/batch20_mason-derhammer-2026-27.jpg"
+
+[[photo]]
+id = "roster-yadiel-virella-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Yadiel Virella in his Northampton singlet, in front of a black mat wall"
+crop = [409, 36, 1693, 1748]
+widths = [480, 900]
+file = "originals/batch20_yadiel-virella-2026-27.jpg"
+
+[[photo]]
+id = "roster-jayce-lucas-collis-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Jayce Lucas-Collis in his Northampton singlet, in front of a black mat wall"
+crop = [411, 0, 1722, 1748]
+widths = [480, 900]
+file = "originals/batch20_jayce-lucas-collis-2026-27.jpg"
+
+[[photo]]
+id = "team-2026-27"
+source = "Coach Provini, team photo day, Nov. 27, 2026"
+season = "2026-27"
+alt = "Northampton wrestlers in orange-and-black letter jackets pose in the weight room with a chain, a sledgehammer and cinder blocks"
+widths = [640, 1200, 1800, 2400]
+file = "originals/batch20_team-2026-27.jpg"
+

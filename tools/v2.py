@@ -348,7 +348,7 @@ def build_roster():
         f'<span class="wr-meta"><b>{e(w["name"])}</b>{e(w["class"])}{card_lines(w)}</span></a></li>'
         for w in roster)
     body = f"""
-{M.page_head(R, "Roster", f"The {season} high school roster.", "team-mayhem-tight", "50% 22%", cls="fit-photo")}
+{M.page_head(R, "Roster", f"The {season} high school roster.", "team-2026-27", "50% 18%", cls="fit-photo")}
 <section class="band">
   <div class="wrap">
     <ul class="roster-grid" role="list">{cards}</ul>
@@ -356,7 +356,7 @@ def build_roster():
   </div>
 </section>
 """
-    M.page("roster/index.html", "Roster", f"Northampton wrestling {season} high school roster.", body, "roster/", og_image="team-mayhem")
+    M.page("roster/index.html", "Roster", f"Northampton wrestling {season} high school roster.", body, "roster/", og_image="team-2026-27")
     for w in roster:
         build_profile(w, season)
     return M.SITE["domain"] + "/roster/"

@@ -13,7 +13,7 @@ season = "2026–27"
 [[wrestler]]
 name = "Gabe Ballard"
 class = "Senior"
-photo = "portrait-ballard-2026"
+photo = "roster-gabe-ballard-2026-27"
 stats_name = "Gabe Ballard"
 highlights = [["King of the Mountain", "runner-up", "160", "Dec. 2025"], ["Mid-Winter Mayhem", "runner-up", "160", "Jan. 2026"]]
 hall_name = "Gabriel Ballard"
@@ -21,14 +21,14 @@ hall_name = "Gabriel Ballard"
 [[wrestler]]
 name = "Brayden Wenrich"
 class = "Junior"
-photo = "portrait-wenrich-2026"
+photo = "roster-brayden-wenrich-2026-27"
 stats_name = "Brayden Wenrich"
 highlights = [["King of the Mountain", "Champion", "121", "Dec. 2025"], ["Mid-Winter Mayhem", "runner-up", "121", "Jan. 2026"]]
 
 [[wrestler]]
 name = "Carter Chlebove"
 class = "Junior"
-photo = "portrait-chlebove-2026"
+photo = "roster-carter-chlebove-2026-27"
 stats_name = "Carter Chlebove"
 highlights = [["King of the Mountain", "6th", "172", "Dec. 2025"], ["Mid-Winter Mayhem", "8th", "172", "Jan. 2026"]]
 
@@ -39,16 +39,19 @@ stats_name = "Joell Small"
 
 [[wrestler]]
 name = "Ben Schoeneberger"
+photo = "roster-ben-schoeneberger-2026-27"
 class = "Sophomore"
 stats_name = "Ben Schoeneberger"
 
 [[wrestler]]
 name = "Davi Glykas"
+photo = "roster-davi-glykas-2026-27"
 class = "Senior"
 stats_name = "Davi Glykas"
 
 [[wrestler]]
 name = "Cade Strauss"
+photo = "roster-cade-strauss-2026-27"
 class = "Senior"
 stats_name = "Cade Strauss"
 
@@ -59,6 +62,7 @@ stats_name = "Logan Rusnock"
 
 [[wrestler]]
 name = "Giuliano Labbadia"
+photo = "roster-giuliano-labbadia-2026-27"
 class = "Junior"
 stats_name = "Giuliano Labbadia"
 
@@ -69,6 +73,7 @@ stats_name = "Mason Frisoli"
 
 [[wrestler]]
 name = "Zach Hartzell"
+photo = "roster-zach-hartzell-2026-27"
 class = "Senior"
 stats_name = "Zachary Hartzell"
 
@@ -80,11 +85,13 @@ stats_name = "Robert Wambold"
 
 [[wrestler]]
 name = "Johan Santana"
+photo = "roster-johan-santana-2026-27"
 class = "Senior"
 stats_name = "Johan Santana"
 
 [[wrestler]]
 name = "Riggins O’Grady"
+photo = "roster-riggins-ogrady-2026-27"
 class = "Senior"
 
 [[wrestler]]
@@ -97,19 +104,23 @@ class = "Senior"
 
 [[wrestler]]
 name = "Evan Roll"
+photo = "roster-evan-roll-2026-27"
 class = "Senior"
 
 [[wrestler]]
 name = "Ashton Shibla"
+photo = "roster-ashton-shibla-2026-27"
 class = "Senior"
 
 [[wrestler]]
 # Signed up Nov. 20, 2026, after the sign-up sheet was pulled (Joe).
 name = "Jayce Lucas-Collis"
+photo = "roster-jayce-lucas-collis-2026-27"
 class = "Senior"
 
 [[wrestler]]
 name = "Levi Gieske"
+photo = "roster-levi-gieske-2026-27"
 class = "Junior"
 
 [[wrestler]]
@@ -118,24 +129,30 @@ class = "Junior"
 
 [[wrestler]]
 name = "Mason Derhammer"
+photo = "roster-mason-derhammer-2026-27"
 class = "Sophomore"
 
 [[wrestler]]
 name = "Jeyhis Kirk"
+photo = "roster-jeyhis-kirk-2026-27"
 class = "Sophomore"
 
 [[wrestler]]
 name = "Joshua Silfies"
+photo = "roster-joshua-silfies-2026-27"
 class = "Sophomore"
 
 [[wrestler]]
 name = "Yadiel Virella"
+photo = "roster-yadiel-virella-2026-27"
 class = "Sophomore"
 
 [[wrestler]]
 name = "Rocco Bara"
+photo = "roster-rocco-bara-2026-27"
 class = "Freshman"
 
 [[wrestler]]
 name = "Logan Noe"
+photo = "roster-logan-noe-2026-27"
 class = "Freshman"
