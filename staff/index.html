@@ -871,6 +871,7 @@ function render() {
   if (canEdit && st.loaded) applyClaudeDualFix();
   if (canEdit && st.loaded) applyClaudeDualBook();
   if (canEdit && st.loaded) applyClaudeJVBook();
+  if (canEdit && st.loaded) applyClaudeJVRecount();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1518,12 +1519,40 @@ function applyClaudeTourFix() {
     })();
   }
 }
-let jvBookBusy = false;
+let jvRecountBusy = false;
+async function applyClaudeJVRecount() {
+  const rc = DATA.claudeJVRecount; if (!rc || jvRecountBusy || jvBookBusy || dualBookBusy) return;
+  const home = 'matches/elims-' + rc.doc; const hdoc = elimDoc(rc.doc) || {};
+  if ((hdoc.claudeJVRecount || []).includes(rc.key) || jvRecountTried) return;
+  for (const bk of (DATA.claudeJVBook || [])) for (const x of bk.bouts) {
+    const rid = rosterIdByLast(x.last); if (!dualBouts(bk.ev).some(b => b.jv && b.r === rid && b.res && b.res.w === x.res.w)) return; }
+  jvRecountBusy = true; jvRecountTried = true;
+  try {
+    const all = dualEvents().flatMap(e => dualBouts(e.id).map(b => [e, b])); let bad = [];
+    for (const last of rc.names) {
+      const rid = rosterIdByLast(last); if (!rid) { bad.push(last + ' (not on roster)'); continue; }
+      const mine = all.filter(([e, b]) => b.jv && b.r === rid && b.res);
+      const W = mine.filter(([e, b]) => b.res.w === 'r').length, L = mine.length - W;
+      const who = { name: rosterName(rid), last: lastName(rid) };
+      const send = rows => { const call = jvQueue.then(() => api({ action: 'jv', rows })); jvQueue = call.catch(() => null); return call.catch(() => null); };
+      const cur = await send([Object.assign({ w: 0, l: 0 }, who)]); const r0 = cur && cur.ok && (cur.rows || [])[0];
+      if (!r0 || !r0.ok) { bad.push(who.last); continue; }
+      const dw = W - (+r0.w || 0), dl = L - (+r0.l || 0);
+      if (dw || dl) { const fix = await send([Object.assign({ w: dw, l: dl }, who)]); if (!fix || !fix.ok || (fix.rows || []).some(r => !r.ok)) { bad.push(who.last); continue; } }
+      for (const [e, b] of mine) { const want = b.res.w === 'r' ? 'W' : 'L'; if (b.jvSent !== want) { b.jvSent = want; await patch('matches/elims-' + e.date, [[['em', b.id, 'jvSent'], want]]); } }
+    }
+    if (bad.length) { toast('JV recount didn\'t finish for ' + bad.join(', ') + '. It tries again next time you open this.'); return; }
+    await patch(home, [[['elim'], true], [['date'], rc.doc], [['claudeJVRecount'], (hdoc.claudeJVRecount || []).concat(rc.key)]]);
+    toast('JV wins and losses recounted on the Summary tab');
+  } finally { jvRecountBusy = false; }
+}
+let jvBookBusy = false; const jvBookTries = {}; let jvRecountTried = false;
 async function applyClaudeJVBook() {
   if (jvBookBusy || dualBookBusy) return;
   for (const bk of (DATA.claudeJVBook || [])) {
     const e = eventById(bk.ev); if (!e) continue; const doc = elimDoc(e.date) || {};
     if ((doc.claudeJVBook || []).includes(bk.key)) continue;
+    if ((jvBookTries[bk.key] = (jvBookTries[bk.key] || 0) + 1) > 3) continue;
     if ((DATA.claudeDualBook || []).some(v => v.ev === bk.ev && !(doc.claudeBook || []).includes(v.key))) continue;
     if (bk.bouts.some(x => !rosterIdByLast(x.last))) { toast('JV book waiting: no roster match for ' + bk.bouts.filter(x => !rosterIdByLast(x.last)).map(x => x.last).join(', ')); continue; }
     const jvNames = new Set(((DATA.claudeJV || {})[bk.ev] || []).map(n => String(n).toLowerCase().replace(/[^a-z]/g, '')));
@@ -2860,7 +2889,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=be60183fd5', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=23418b0780', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
