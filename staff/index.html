@@ -872,6 +872,7 @@ function render() {
   if (canEdit && st.loaded) applyClaudeDualBook();
   if (canEdit && st.loaded) applyClaudeJVBook();
   if (canEdit && st.loaded) applyClaudeJVRecount();
+  if (canEdit && st.loaded) applyClaudeBoutDelete();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1517,6 +1518,22 @@ function applyClaudeTourFix() {
       render(); const r = await tourPush(c.events[0], docs);
       if (r.ok && !r.fails.length) toast(`${c.label}: 3rd period points fixed on ${n} bouts and resent to the stats sheet`); else statsToast(r);
     })();
+  }
+}
+let boutDelBusy = false;
+async function applyClaudeBoutDelete() {
+  if (boutDelBusy) return;
+  for (const x of (DATA.claudeBoutDelete || [])) {
+    const e = eventById(x.ev); if (!e) continue; const doc = elimDoc(e.date) || {};
+    if ((doc.claudeDel || []).includes(x.key)) continue;
+    const rid = rosterIdByLast(x.last); if (!rid) continue;
+    boutDelBusy = true;
+    try {
+      const gone = dualBouts(x.ev).filter(b => b.r === rid);
+      for (const b of gone) await patch('matches/' + x.ev, [[['bm', b.id], null]]);
+      await patch('matches/elims-' + e.date, gone.map(b => [['em', b.id], null]).concat([[['claudeDel'], (doc.claudeDel || []).concat(x.key)]]));
+      if (gone.length) { await statsPush([gone[0]], true); toast(`Removed ${rosterName(rid)}'s ${e.title} bout (he didn't wrestle)`); }
+    } finally { boutDelBusy = false; }
   }
 }
 let jvRecountBusy = false;
@@ -2889,7 +2906,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=23418b0780', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=de1a82237c', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
