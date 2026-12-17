@@ -53,6 +53,8 @@ time = "7:00 PM"
 opponent = "Pocono Mountain West"
 kind = "dual"
 home = true
+result = "W"
+score = "57-9"
 
 [[event]]
 date = 2026-12-18

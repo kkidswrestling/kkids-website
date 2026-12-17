@@ -869,6 +869,7 @@ function render() {
   if (canEdit && st.loaded) applyP3Fix();
   if (canEdit && st.loaded) applyClaudeTourFix();
   if (canEdit && st.loaded) applyClaudeDualFix();
+  if (canEdit && st.loaded) applyClaudeDualBook();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1514,6 +1515,45 @@ function applyClaudeTourFix() {
       render(); const r = await tourPush(c.events[0], docs);
       if (r.ok && !r.fails.length) toast(`${c.label}: 3rd period points fixed on ${n} bouts and resent to the stats sheet`); else statsToast(r);
     })();
+  }
+}
+let dualBookBusy = false;
+function rosterIdByLast(last) { const L = String(last || '').toLowerCase(); const hit = Object.entries(st.roster || {}).filter(([id, x]) => x && String(x.name || '').trim().split(/\s+/).slice(-1)[0].toLowerCase() === L); const act = hit.filter(([id, x]) => x.active !== false); return ((act.length ? act : hit)[0] || [])[0] || ''; }
+async function applyClaudeDualBook() {
+  if (dualBookBusy) return;
+  for (const bk of (DATA.claudeDualBook || [])) {
+    const e = eventById(bk.ev); if (!e) continue; const doc = elimDoc(e.date) || {};
+    if ((doc.claudeBook || []).includes(bk.key)) continue;
+    const miss = bk.bouts.filter(x => x.last && !rosterIdByLast(x.last)).map(x => x.last);
+    if (miss.length) { toast('Book load waiting: no roster match for ' + miss.join(', ')); continue; }
+    dualBookBusy = true;
+    try {
+      const old = dualBouts(bk.ev).filter(b => !b.jv); const used = new Set(); const sets = [[['elim'], true], [['date'], e.date]]; const ids = []; let n0 = Date.now() - bk.bouts.length * 1000;
+      for (const x of bk.bouts) {
+        const rid = x.last ? rosterIdByLast(x.last) : '';
+        const hit = old.find(b => !used.has(b.id) && (rid ? b.r === rid : (!b.r && b.wt === x.wt)));
+        const b = hit ? JSON.parse(JSON.stringify(hit)) : { id: uid(), per: 120, pi: 0, dual: bk.ev, school: dualSchool(e) };
+        if (hit) used.add(hit.id);
+        const evs = (x.ev || []).map((q, i) => Object.assign({ at: n0 + i }, q));
+        const sc = { r: 0, g: 0 }; evs.forEach(q => { sc[q.s] += +q.p || 0; });
+        const w = x.res.w, o = w === 'r' ? 'g' : 'r';
+        Object.assign(b, { n: n0++, wt: x.wt, r: rid, g: 'opp:' + (x.g || ''), jv: false, ev: evs, dual: bk.ev, school: dualSchool(e),
+          res: { w, how: x.res.how, score: x.res.how === 'Forfeit' ? '' : `${sc[w]}-${sc[o]}`, time: x.res.time || '', pi: x.res.pi || 0, at: Date.now() },
+          claudeBook: bk.key, p3v: 1 });
+        delete b.statsAt; sets.push([['em', b.id], b]); ids.push(b.id);
+      }
+      const gone = old.filter(b => !used.has(b.id));
+      gone.forEach(b => sets.push([['em', b.id], null]));
+      sets.push([['claudeBook'], (doc.claudeBook || []).concat(bk.key)]);
+      for (const b of gone) { await patch('matches/' + bk.ev, [[['bm', b.id], null]]); }
+      await patch('matches/elims-' + e.date, sets);
+      for (const b of gone) if (b.r && !ids.some(id => (dualBouts(bk.ev).find(x => x.id === id) || {}).r === b.r)) await statsPush([b], true);
+      const now = dualBouts(bk.ev).filter(b => ids.includes(b.id));
+      for (const b of now) await dualSync(b);
+      const r = await statsPush(now.filter(b => b.r && b.res));
+      render();
+      if (r.ok && !r.fails.length) toast(`Loaded ${now.length} ${e.title} bouts from the book and sent them to the stats sheet`); else statsToast(r);
+    } finally { dualBookBusy = false; }
   }
 }
 let dualFixBusy = false;
@@ -2786,7 +2826,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=c7735fa23d', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=8f1600cd1a', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
