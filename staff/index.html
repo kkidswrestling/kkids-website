@@ -2266,6 +2266,7 @@ function dualBouts(evId) { const e = eventById(evId); if (!e) return []; const m
 function dualTeam(bs) { const t = { us: 0, them: 0 }; bs.forEach(b => { if (!b.res || b.jv) return; const p = TEAMPTS[b.res.how] || 0; if (b.res.w === 'r') t.us += p; else t.them += p; }); return t; }
 function boutStats(b) { const c = (s, k) => (b.ev || []).filter(e => e.s === s && (k === 'NF' ? /^NF/.test(e.k) : e.k === k)).length;
   return { tdF: c('r', 'T3'), tdA: c('g', 'T3'), escF: c('r', 'E1'), escA: c('g', 'E1'), revF: c('r', 'R2'), revA: c('g', 'R2'), nfF: c('r', 'NF'), nfA: c('g', 'NF') }; }
+let jvQueue = Promise.resolve();
 async function jvSync(b) { // keep the Summary JV W/L in step with this bout
   if (!b.dual || !b.r) return; const e = eventById(b.dual); if (!e) return;
   const want = b.jv && b.res ? (b.res.w === 'r' ? 'W' : 'L') : null, had = b.jvSent || null;
@@ -2273,7 +2274,7 @@ async function jvSync(b) { // keep the Summary JV W/L in step with this bout
   const rows = []; if (had) rows.push({ name: rosterName(b.r), last: lastName(b.r), w: had === 'W' ? -1 : 0, l: had === 'L' ? -1 : 0 });
   if (want) rows.push({ name: rosterName(b.r), last: lastName(b.r), w: want === 'W' ? 1 : 0, l: want === 'L' ? 1 : 0 });
   b.jvSent = want; // optimistic, so a second call can't double count
-  let res; try { res = await api({ action: 'jv', rows }); } catch (err) { res = null; }
+  let res; const call = jvQueue.then(() => api({ action: 'jv', rows })); jvQueue = call.catch(() => null); try { res = await call; } catch (err) { res = null; }
   if (!res || !res.ok || (res.rows || []).some(r => !r.ok)) { b.jvSent = had; toast(res && res.error === 'bad_action' ? 'JV wins/losses: the Google script needs the update first.' : 'JV wins/losses didn\'t save: ' + ((res && ((res.rows || []).map(r => r.why).filter(Boolean).join('; ') || res.detail || res.error)) || 'no connection')); return; }
   await patch('matches/elims-' + e.date, [[['em', b.id, 'jvSent'], want]]);
 }
@@ -2859,7 +2860,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=7b9d5b6fe4', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=be60183fd5', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
