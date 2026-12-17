@@ -870,6 +870,7 @@ function render() {
   if (canEdit && st.loaded) applyClaudeTourFix();
   if (canEdit && st.loaded) applyClaudeDualFix();
   if (canEdit && st.loaded) applyClaudeDualBook();
+  if (canEdit && st.loaded) applyClaudeJVBook();
   const r = route();
   const runLike = r.startsWith('run-') || r.startsWith('drill-') || r.startsWith('elim-');
   if (!runLike) stopRun();
@@ -1515,6 +1516,38 @@ function applyClaudeTourFix() {
       render(); const r = await tourPush(c.events[0], docs);
       if (r.ok && !r.fails.length) toast(`${c.label}: 3rd period points fixed on ${n} bouts and resent to the stats sheet`); else statsToast(r);
     })();
+  }
+}
+let jvBookBusy = false;
+async function applyClaudeJVBook() {
+  if (jvBookBusy || dualBookBusy) return;
+  for (const bk of (DATA.claudeJVBook || [])) {
+    const e = eventById(bk.ev); if (!e) continue; const doc = elimDoc(e.date) || {};
+    if ((doc.claudeJVBook || []).includes(bk.key)) continue;
+    if ((DATA.claudeDualBook || []).some(v => v.ev === bk.ev && !(doc.claudeBook || []).includes(v.key))) continue;
+    if (bk.bouts.some(x => !rosterIdByLast(x.last))) { toast('JV book waiting: no roster match for ' + bk.bouts.filter(x => !rosterIdByLast(x.last)).map(x => x.last).join(', ')); continue; }
+    const jvNames = new Set(((DATA.claudeJV || {})[bk.ev] || []).map(n => String(n).toLowerCase().replace(/[^a-z]/g, '')));
+    const pickable = (b, rid) => b.r === rid && (b.jv || jvNames.has(lastName(b.r).toLowerCase().replace(/[^a-z]/g, '')) || jvNames.has(rosterName(b.r).toLowerCase().replace(/[^a-z]/g, '')));
+    const plan = []; const used = new Set();
+    for (const x of bk.bouts) { const rid = rosterIdByLast(x.last); const hit = dualBouts(bk.ev).find(b => !used.has(b.id) && pickable(b, rid)); if (hit) used.add(hit.id); plan.push([x, rid, hit]); }
+    const want = x => x.res.w === 'r' ? 'W' : 'L';
+    const done = plan.every(([x, rid, hit]) => hit && hit.jv && hit.res && hit.res.w === x.res.w && hit.res.how === x.res.how && hit.jvSent === want(x));
+    if (done) { await patch('matches/elims-' + e.date, [[['claudeJVBook'], (doc.claudeJVBook || []).concat(bk.key)]]); continue; }
+    jvBookBusy = true;
+    try {
+      const sets = [[['elim'], true], [['date'], e.date]]; const ids = []; let n0 = Date.now() - bk.bouts.length * 1000;
+      for (const [x, rid, hit] of plan) {
+        const b = hit ? JSON.parse(JSON.stringify(hit)) : { id: uid(), per: 120, pi: 0, dual: bk.ev, school: dualSchool(e) };
+        const evs = (x.ev || []).map((q, i) => Object.assign({ at: n0 + i }, q)); const sc = { r: 0, g: 0 }; evs.forEach(q => { sc[q.s] += +q.p || 0; });
+        const w = x.res.w, o = w === 'r' ? 'g' : 'r';
+        Object.assign(b, { n: hit ? b.n : n0++, wt: x.wt, r: rid, g: 'opp:' + (x.g || ''), jv: true, claudeJV: 1, ev: evs, dual: bk.ev, school: dualSchool(e),
+          res: { w, how: x.res.how, score: x.res.how === 'Forfeit' ? '' : `${sc[w]}-${sc[o]}`, time: x.res.time || '', pi: x.res.pi || 0, at: Date.now() }, claudeJVBook: bk.key });
+        sets.push([['em', b.id], b]); ids.push(b.id);
+      }
+      await patch('matches/elims-' + e.date, sets);
+      for (const b of dualBouts(bk.ev).filter(b => ids.includes(b.id))) await dualSync(b);
+      render(); toast(`${e.title}: ${ids.length} JV results sent to the JV wins/losses list`);
+    } finally { jvBookBusy = false; }
   }
 }
 let dualBookBusy = false;
@@ -2826,7 +2859,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=bb106bfe33', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=7b9d5b6fe4', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
