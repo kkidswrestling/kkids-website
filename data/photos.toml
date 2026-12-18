@@ -2084,3 +2084,23 @@ alt = "The 2026-27 Northampton Wrestling team poster: wrestlers in letter jacket
 caption = "The 2026–27 team poster."
 widths = [480, 900, 1479]
 file = "originals/batch21_poster-2026-27.jpg"
+
+# Wambold and Evangelista (Joe, Dec. 18, 2026): phone photos in team jackets, background removed with rembg and set on charcoal to match.
+[[photo]]
+id = "roster-robert-wambold-2026-27"
+source = "Coach Provini, Dec. 18, 2026"
+season = "2026-27"
+alt = "Robert Wambold in a Northampton Wrestling jacket"
+crop = [91, 181, 1887, 2576]
+widths = [480, 900]
+file = "originals/batch21_robert-wambold-2026-27.jpg"
+
+[[photo]]
+id = "roster-ramond-evangelista-2026-27"
+source = "Coach Provini, Dec. 18, 2026"
+season = "2026-27"
+alt = "Ramond Evangelista in a Northampton Wrestling jacket"
+crop = [85, 161, 1896, 2576]
+widths = [480, 900]
+file = "originals/batch21_ramond-evangelista-2026-27.jpg"
+
