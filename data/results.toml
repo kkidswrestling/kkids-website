@@ -70,6 +70,8 @@ time = "7:00 PM"
 opponent = "Bethlehem Liberty"
 kind = "dual"
 location = "Liberty High School, Bethlehem, PA"
+result = "L"
+score = "45-18"
 
 [[event]]
 date = 2027-01-06
