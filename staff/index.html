@@ -655,7 +655,7 @@ function withCond(p, date) {
 function plan0(date, noAuto) {
   let p = rawPlan(date); if (!p) return null;
   const ov = st.plans[date];
-  if (p.kind !== 'scrimmage' && !(ov && ov.sections && ov.sections.twotwo)) {
+  if (p.kind !== 'scrimmage' && !p.fixed22 && !(ov && ov.sections && ov.sections.twotwo)) {
     const rot = (p.sections.twotwo || []).filter(n => /^TOP ROTATION:/.test(n.t));
     p = Object.assign({}, p, { sections: Object.assign({}, p.sections, { twotwo: rot.concat(taughtNames(date).map(n => ({ t: n, c: [] }))) }) });
   }
@@ -2906,7 +2906,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=cd544c42c0', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=ab604bd742', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
