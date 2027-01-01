@@ -2040,6 +2040,13 @@ async function shareCard3(id) {
   g.fillStyle = '#8d877e'; g.font = `700 20px ${B}`; g.textAlign = 'center'; g.fillText('NORTHAMPTON WRESTLING \u00b7 KONKRETE KIDS \u00b7 EST. 1945 \u00b7 ' + short(todayIso()).toUpperCase(), W / 2, H - F - 20); g.textAlign = 'left';
   await shareOut(c, 'card-' + (parts.slice(-1)[0] || 'wrestler').toLowerCase().replace(/[^a-z]/g, ''), x.name);
 }
+function teamRanks(id) {
+  const ids = roster(true).map(r => r.id), all = {}; ids.forEach(i => { all[i] = matchStats(i); });
+  const val = { pins: m => m.pins, tdF: m => m.tdF, p3: m => m.p3n ? m.p3 : null, fast: m => m.fast ? -m.fast.t : null };
+  const out = {}; for (const [k, f] of Object.entries(val)) { const mine = f(all[id]); if (mine === null || mine === undefined || (k !== 'fast' && mine <= 0)) continue;
+    const vals = ids.map(i => f(all[i])).filter(v => v !== null && v !== undefined); out[k] = { rank: 1 + vals.filter(v => v > mine).length, tied: vals.filter(v => v === mine).length > 1 }; }
+  return out;
+}
 function teamLeads() {
   const ids = roster(true).map(r => r.id), all = {}; ids.forEach(i => { all[i] = matchStats(i); });
   const val = { W: m => m.W, pins: m => m.pins, tf: m => m.tf, maj: m => m.maj, bonus: m => m.bonus, tdF: m => m.tdF, escF: m => m.escF, revF: m => m.revF, nfF: m => m.nfF, p3: m => m.p3n ? m.p3 : null, tp: m => m.tp, fast: m => m.fast ? -m.fast.t : null };
@@ -2115,20 +2122,54 @@ async function shareCard4(id) {
   const hM = 62 + mRows * 54, hS = 62 + 126 + 12, hT = 176, hC = 50 + cfRows * 36 + 14;
   const gap = V ? 0 : Math.max(0, Math.min(60, (H - F - 60 - (y + hM + hS + hT + 12 + hC + 60)) / 4));
   if (V) {
-  // STAT GRID
-  y += 46; g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('SEASON STATS', X0, y); g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText('Varsity matches only', X0 + 168, y - 2); y += 16;
-  const p3 = M.p3n ? (M.p3 > 0 ? '+' : M.p3 < 0 ? '\u2212' : '') + Math.abs(M.p3) : '\u2013';
-  const tiles = [[M.pins, 'Pins', 'pins'], [M.tf, 'Tech falls', 'tf'], [M.maj, 'Major decisions', 'maj'], [M.fast ? M.fast.time : '\u2013', 'Fastest pin', 'fast'],
-    [M.tdF, 'Takedowns', 'tdF'], [M.tdA, 'Taken down'], [M.escF, 'Escapes', 'escF'], [M.revF, 'Reversals', 'revF'],
-    [M.nfF, 'Near falls', 'nfF'], [M.nfA, 'Near falls against'], [M.pinned, 'Times pinned'], [p3, '3rd period +/\u2212', 'p3'],
-    [M.stW, 'Stall warnings'], [M.stP, 'Stall points given up'], [M.caut, 'Cautions'], [M.otW + M.otL ? `${M.otW}\u2013${M.otL}` : '\u2013', 'Overtime W\u2013L']];
-  const tw = (XW - 3 * 12) / 4, th = 96;
-  tiles.forEach(([v, l, k], i) => { const x1 = X0 + (i % 4) * (tw + 12), y1 = y + Math.floor(i / 4) * (th + 12), ld = k && lead(k);
-    rr(x1, y1, tw, th, 14); g.fillStyle = ld ? OR : TILE; g.fill();
-    g.fillStyle = ld ? '#fff' : INK; g.font = `800 52px ${D}`; g.fillText(String(v), x1 + 16, y1 + 56);
-    g.fillStyle = ld ? 'rgba(255,255,255,.9)' : MUT; g.fillText(fit(l.toUpperCase(), tw - 28, `700 17px ${B}`), x1 + 16, y1 + 83);
-    if (ld) { star(x1 + tw - 28, y1 + 24, 13, '#fff'); g.fillStyle = '#fff'; g.font = `800 16px ${D}`; g.textAlign = 'right'; g.fillText(tied(k) ? 'TIED FOR BEST' : 'TEAM BEST', x1 + tw - 46, y1 + 30); g.textAlign = 'left'; } });
-  y += 4 * th + 3 * 12 + 44;
+  // SEASON STATS v5: hero stats with team rank, how the wins came, head-to-head bars, discipline line; zeros fade
+  const TR = teamRanks(id), FADE = '#c9c4bc';
+  const rankTxt = k => { const r = TR[k]; return r ? (r.tied ? 'tied ' : '') + ordn(r.rank) + ' on the team' : ''; };
+  y += 46; g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('SEASON STATS', X0, y); g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText('Varsity matches only', X0 + 168, y - 2); y += 14;
+  // hero row
+  const p3v = M.p3n ? M.p3 : null, p3 = p3v === null ? '\u2013' : (p3v > 0 ? '+' : p3v < 0 ? '\u2212' : '') + Math.abs(p3v);
+  const heroes = [[String(M.pins), 'PINS', 'pins', M.pins > 0], [M.fast ? M.fast.time : '\u2013', 'FASTEST PIN', 'fast', !!M.fast], [p3, '3RD PERIOD +/\u2212', 'p3', p3v !== null && p3v !== 0]];
+  const hw = (XW - 24) / 3, hh = 118;
+  heroes.forEach(([v, l, k, live], i) => { const x1 = X0 + i * (hw + 12), ld = lead(k); rr(x1, y, hw, hh, 16); g.fillStyle = ld ? OR : '#151617'; g.fill();
+    if (!ld) { g.save(); rr(x1, y, hw, hh, 16); g.clip(); g.fillStyle = OR; g.fillRect(x1, y, hw, 5); g.restore(); }
+    g.fillStyle = ld ? '#fff' : live ? '#fff' : '#5c5a57'; g.font = `800 64px ${D}`; g.fillText(v, x1 + 18, y + 64);
+    g.fillStyle = ld ? 'rgba(255,255,255,.92)' : '#b9b5ae'; g.font = `700 18px ${B}`; g.fillText(l, x1 + 18, y + 88);
+    const rt = live ? rankTxt(k) : ''; if (rt) { g.fillStyle = ld ? '#fff' : OR; g.fillText(fit(rt.toUpperCase(), hw - 36, `800 17px ${D}`), x1 + 18, y + 108 - (ld ? 0 : 2)); }
+    if (ld) { star(x1 + hw - 26, y + 26, 13, '#fff'); g.fillStyle = '#fff'; g.font = `800 16px ${D}`; g.textAlign = 'right'; g.fillText(tied(k) ? 'TIED FOR BEST' : 'TEAM BEST', x1 + hw - 44, y + 32); g.textAlign = 'left'; } });
+  y += hh + 14;
+  // how the wins came
+  const wins = allBouts().filter(b => b.w === id && b.res === 'W');
+  const kinds = [['Fall', 'PIN', OR], ['Tech fall', 'TECH FALL', '#f0813f'], ['Major', 'MAJOR', '#f6b184'], ['Decision', 'DECISION', '#3a3c40'], ['Forfeit', 'FORFEIT', '#b9b5ae']];
+  const cnt = kinds.map(([h]) => wins.filter(b => b.how === h).length); const other = wins.length - cnt.reduce((a, b) => a + b, 0);
+  g.fillStyle = INK; g.font = `800 20px ${D}`; g.fillText('HOW YOUR WINS CAME', X0, y + 18); g.fillStyle = MUT; g.font = `600 17px ${B}`; g.fillText(`${wins.length} win${wins.length === 1 ? '' : 's'}`, X0 + 196, y + 17);
+  { let kx = X0 + XW; g.font = `700 16px ${B}`; g.textBaseline = 'middle'; kinds.concat([['Other', 'Other', '#8d877e']]).map((k, i) => [k, i < kinds.length ? cnt[i] : other]).filter(([, n]) => n).reverse().forEach(([[h, lab, col]]) => { const t = h === 'Fall' ? 'Pin' : h; const tw2 = g.measureText(t).width; kx -= tw2; g.fillStyle = MUT; g.fillText(t, kx, y + 12); kx -= 18; rr(kx, y + 5, 13, 13, 3); g.fillStyle = col; g.fill(); kx -= 16; }); g.textBaseline = 'alphabetic'; }
+  const by = y + 28, bhh = 34; rr(X0, by, XW, bhh, 10); g.fillStyle = '#ebe7e0'; g.fill();
+  if (wins.length) { g.save(); rr(X0, by, XW, bhh, 10); g.clip(); let bx = X0;
+    kinds.concat([['Other', 'OTHER', '#8d877e']]).forEach(([h, lab, col], i) => { const n = i < kinds.length ? cnt[i] : other; if (!n) return; const w2 = XW * n / wins.length; g.fillStyle = col; g.fillRect(bx, by, w2, bhh);
+      const txt = `${n} ${lab}${n > 1 && lab !== 'OTHER' ? (lab.endsWith('H') ? 'ES' : 'S') : ''}`; g.font = `800 19px ${D}`; const light = col === '#f6b184' || col === '#b9b5ae';
+      g.fillStyle = light ? INK : '#fff'; g.textBaseline = 'middle'; if (g.measureText(txt).width < w2 - 16) g.fillText(txt, bx + 12, by + bhh / 2 + 1); else if (g.measureText(String(n)).width < w2 - 8) g.fillText(String(n), bx + 6, by + bhh / 2 + 1); g.textBaseline = 'alphabetic'; bx += w2; });
+    g.restore(); }
+  else { g.fillStyle = MUT; g.font = `600 18px ${B}`; g.textBaseline = 'middle'; g.fillText('No varsity wins yet', X0 + 14, by + bhh / 2); g.textBaseline = 'alphabetic'; }
+  y = by + bhh + 16;
+  // head-to-head bars
+  g.fillStyle = INK; g.font = `800 20px ${D}`; g.fillText('HEAD TO HEAD', X0, y + 14);
+  const bx0 = X0 + 250, bx1 = X0 + XW - 54; g.fillStyle = OR; g.font = `800 16px ${D}`; g.textAlign = 'right'; g.fillText('YOU', X0 + 236, y + 14); g.textAlign = 'left'; g.fillStyle = '#8d877e'; g.fillText('THEM', bx1 + 12, y + 14);
+  y += 22; const rows = [['Takedowns', M.tdF, M.tdA, 'tdF'], ['Escapes', M.escF, M.escA, 'escF'], ['Reversals', M.revF, M.revA, 'revF'], ['Near falls', M.nfF, M.nfA, 'nfF']];
+  rows.forEach(([l, f, a, k], i) => { const mid = y + i * 38 + 19, live = f + a > 0, ld = lead(k);
+    g.textBaseline = 'middle'; g.fillStyle = live ? INK : FADE; g.font = `700 20px ${B}`; g.fillText(l, X0, mid); if (ld) { const lw = g.measureText(l).width; star(X0 + lw + 14, mid - 1, 9, OR); }
+    g.textAlign = 'right'; g.fillStyle = live ? (f ? OR : INK) : FADE; g.font = `800 30px ${D}`; g.fillText(String(f), X0 + 236, mid + 1); g.textAlign = 'left';
+    rr(bx0, mid - 9, bx1 - bx0, 18, 9); g.fillStyle = live ? '#a39d93' : '#efebe5'; g.fill();
+    if (live && f) { rr(bx0, mid - 9, Math.max(18, (bx1 - bx0) * f / (f + a)), 18, 9); g.fillStyle = OR; g.fill(); }
+    g.fillStyle = live ? INK : FADE; g.font = `800 30px ${D}`; g.fillText(String(a), bx1 + 12, mid + 1); g.textBaseline = 'alphabetic'; });
+  y += rows.length * 38 + 10;
+  // discipline and the rest, one line
+  rr(X0, y, XW, 44, 12); g.fillStyle = TILE; g.fill();
+  const bits = [['Times pinned', M.pinned], ['Stall warnings', M.stW], ['Stall points given up', M.stP], ['Cautions', M.caut], ['Overtime', M.otW + M.otL ? `${M.otW}\u2013${M.otL}` : '\u2013']];
+  let lx = X0 + 16; g.textBaseline = 'middle'; const lf = shrinkTo(bits.map(([l, v]) => `${l} ${v}`).join('   \u00b7   '), XW - 32, 19, 600, B, 14);
+  bits.forEach(([l, v], i) => { const zero = v === 0 || v === '\u2013'; g.font = `600 ${lf}px ${B}`; g.fillStyle = zero ? '#a39d93' : MUT; g.fillText(l + ' ', lx, y + 23); lx += g.measureText(l + ' ').width;
+    g.font = `800 ${lf + 3}px ${D}`; g.fillStyle = zero ? '#a39d93' : INK; g.fillText(String(v), lx, y + 23); lx += g.measureText(String(v)).width;
+    if (i < bits.length - 1) { g.font = `600 ${lf}px ${B}`; g.fillStyle = '#c9c4bc'; g.fillText('   \u00b7   ', lx, y + 23); lx += g.measureText('   \u00b7   ').width; } });
+  g.textBaseline = 'alphabetic'; y += 44 + 44;
   } else {
   // JV MATCHES list
   y += 46 + gap; g.fillStyle = OR; g.font = `800 28px ${D}`; const jmw = g.measureText('JV MATCHES').width; g.fillText('JV MATCHES', X0, y); g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText(JV.n > 8 ? `latest 8 of ${JV.n}` : 'this season', X0 + jmw + 14, y - 2); y += 16;
@@ -3563,7 +3604,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=8b59682ebf', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=d846f0afb9', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
