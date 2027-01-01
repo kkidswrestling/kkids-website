@@ -1226,7 +1226,7 @@ function viewAttendance() {
   // season summary
   const past = dates.filter(d => d <= todayIso() || st.attendance[d]);
   const held = past.filter(d => st.attendance[d] && Object.keys(st.attendance[d].marks || {}).length);
-  h += `<h2 class="sect">Season so far</h2>`;
+  h += `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="sect">Season so far</h2>${held.length ? '<button class="btn primary" data-act="shareatt">Share image</button>' : ''}</div>`;
   if (!held.length) h += '<p class="muted">Totals show up here after the first practice is marked.</p>';
   else {
     h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Wrestler</th><th>Here</th><th>Absent</th><th>Excused</th><th style="width:30%">Rate</th><th>Last missed</th></tr></thead><tbody>';
@@ -1748,6 +1748,48 @@ function viewLeaders() {
     `<div class="card pad"><h3>Most CrossFit PRs</h3>${L.prs.length ? '<ol>' + L.prs.map(x => `<li><b>${esc(rosterName(x.id))}</b><span>${x.prs} PR${x.prs > 1 ? 's' : ''}</span></li>`).join('') + '</ol>' : '<p class="muted">No PRs yet.</p>'}</div></div>`;
   h += `<div class="card pad ldhow"><h3>How points work</h3><p>Every CrossFit, full finishers get 100 points for 1st down to 10 for last, spaced evenly. Modified finishers get 9, 8, 7… down to 1, always below the last full finisher. Absent = 0. Ties share. Beat your last full score on the same workout, or finish it full for the first time after doing it modified: +${PR_BONUS}. The standings add up every CrossFit, so showing up matters. Lifts: the heaviest weight he has used this season divided by his body weight that day (weigh-in, else his last one). Chin-ups and dips: added weight divided by body weight. Ties go to more reps.</p></div>`;
   return h;
+}
+const ATT_SKIP = [/lucas[- ]?collis/i];
+function attData() {
+  const t = todayIso(); const days = Object.keys(st.attendance || {}).filter(d => d <= t && st.attendance[d] && Object.keys(st.attendance[d].marks || {}).length).sort();
+  const rows = roster().filter(x => !ATT_SKIP.some(rx => rx.test(x.name))).map(x => { let here = 0, late = 0, ab = 0, ex = 0;
+    days.forEach(d => { const m = (st.attendance[d].marks || {})[x.id]; if (m === 'P') here++; else if (m === 'L') { here++; late++; } else if (m === 'A') ab++; else if (m === 'E') ex++; });
+    const tot = here + ab; return { id: x.id, name: x.name, here, late, ab, ex, tot, pct: tot ? here / tot : null }; }).filter(r => r.tot > 0);
+  rows.sort((a, b) => b.pct - a.pct || a.late - b.late || b.here - a.here || a.name.localeCompare(b.name));
+  const rk = r => Math.round(r.pct * 1000) + '|' + r.late; rows.forEach((r, i) => { r.rank = i && rk(rows[i - 1]) === rk(r) ? rows[i - 1].rank : i + 1; });
+  const H = rows.reduce((s, r) => s + r.here, 0), T = rows.reduce((s, r) => s + r.tot, 0);
+  return { days, rows, team: T ? H / T : 0, perfect: rows.filter(r => r.ab === 0 && r.late === 0).length };
+}
+async function shareAtt() {
+  const A = attData(); if (!A.rows.length) { toast('No attendance marked yet.'); return; }
+  const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['800 60px "Barlow Condensed"', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
+  const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif', OR = '#e2570f';
+  g.fillStyle = '#151617'; g.fillRect(0, 0, W, H); g.fillStyle = OR; g.fillRect(0, 0, W, 10);
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/img/logo-192.png'; });
+  if (logo) g.drawImage(logo, 56, 50, 120, 120);
+  g.fillStyle = '#fff'; g.font = `800 70px ${D}`; g.textBaseline = 'alphabetic'; g.fillText('ATTENDANCE', 200, 118);
+  g.fillStyle = '#b9b5ae'; g.font = `500 30px ${B}`; g.fillText('Konkrete Kids Wrestling · season so far, through ' + short(A.days[A.days.length - 1]), 202, 162);
+  const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const stats = [[Math.round(A.team * 100) + '%', 'Team attendance'], [String(A.days.length), 'Practices marked'], [String(A.perfect), 'Perfect attendance']];
+  const bw = (W - 112 - 40) / 3;
+  stats.forEach(([v, l], i) => { const x0 = 56 + i * (bw + 20), y0 = 210; g.fillStyle = '#222427'; g.fillRect(x0, y0, bw, 150); g.fillStyle = OR; g.fillRect(x0, y0, bw, 6);
+    g.fillStyle = '#fff'; g.font = `800 76px ${D}`; g.textAlign = 'center'; g.fillText(v, x0 + bw / 2, y0 + 92); g.fillStyle = '#d9d5ce'; g.font = `600 25px ${B}`; g.fillText(l, x0 + bw / 2, y0 + 130); g.textAlign = 'left'; });
+  let y = 420; g.fillStyle = OR; g.font = `800 34px ${D}`; g.fillText('EVERY WRESTLER', 56, y); g.fillStyle = '#34363a'; g.fillRect(56, y + 14, W - 112, 2);
+  y += 34; const foot = 70; const rowH = Math.min(58, Math.floor((H - foot - y) / A.rows.length));
+  const fs = Math.max(19, Math.min(27, Math.round(rowH * 0.48))); const barX = 470, barW = 220;
+  A.rows.forEach((r, i) => { const ry = y + i * rowH, mid = ry + rowH / 2; const full = r.ab === 0 && r.late === 0;
+    if (full) { g.fillStyle = 'rgba(226,87,15,.14)'; g.fillRect(48, ry + 2, W - 96, rowH - 4); }
+    g.textBaseline = 'middle'; g.fillStyle = full ? OR : '#8a867f'; g.font = `800 ${fs + 2}px ${D}`; g.textAlign = 'right'; g.fillText(String(r.rank), 106, mid);
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(fit(r.name, barX - 150, `${full ? 700 : 600} ${fs}px ${B}`), 130, mid);
+    const bh = Math.max(10, Math.round(rowH * 0.3)); g.fillStyle = '#34363a'; g.fillRect(barX, mid - bh / 2, barW, bh); g.fillStyle = full ? OR : '#c9c4bc'; g.fillRect(barX, mid - bh / 2, Math.round(barW * r.pct), bh);
+    g.fillStyle = '#fff'; g.font = `800 ${fs + 4}px ${D}`; g.textAlign = 'right'; g.fillText(Math.round(r.pct * 100) + '%', barX + barW + 100, mid);
+    g.fillStyle = '#a9a59e'; g.font = `500 ${fs - 4}px ${B}`; g.fillText(`${r.here} of ${r.tot}` + (r.late ? ` · ${r.late} late` : ''), W - 60, mid); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
+  g.fillStyle = '#8a867f'; g.font = `500 22px ${B}`; g.fillText('Here = present or late. Excused days don\u2019t count. Orange = never absent, never late.', 56, H - 30);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
+  const file = new File([blob], 'attendance-' + todayIso() + '.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Attendance' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image saved. Post it in the team chat.');
 }
 async function shareBoard() {
   const L = leaderData(); const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -2807,6 +2849,7 @@ document.addEventListener('click', async e => {
   if (act === 'attnoteclose') { const i = document.querySelector('.attin[data-id="' + t.dataset.id + '"]'); attNoteOpen = null; if (i) await saveAttNote(t.dataset.id, i.value); render(); return; }
   if (act === 'attnoteclear') { attNoteOpen = null; await saveAttNote(t.dataset.id, ''); render(); return; }
   if (act === 'shareboard') { await shareBoard(); return; }
+  if (act === 'shareatt') { await shareAtt(); return; }
   if (act === 'claudedata') { await copyText(claudeData(), 'Copied. Paste it into your Claude chat.'); return; }
   if (act === 'oladd') { const ol = document.querySelector('[data-ol="' + t.dataset.k + '"]'); if (ol) { const rows = ol.querySelectorAll('.olr'); const last = rows[rows.length - 1]; const ta = last && last.querySelector('.olt'); if (ta && !ta.value.trim()) { ta.focus(); return; } const r = olMake(0, ''); ol.appendChild(r); olFit(r); r.querySelector('.olt').focus(); } return; }
   if (act === 'cadd' || act === 'cskip') { await claudeAdd(s, t.dataset.id, act === 'cadd'); return; }
@@ -2906,7 +2949,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=aa591b64ce', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=3a3e14a65b', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
