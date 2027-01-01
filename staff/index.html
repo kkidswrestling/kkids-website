@@ -2079,10 +2079,10 @@ async function shareCard4(id) {
   if (logo) g.drawImage(logo, 56, 52, 120, 120);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.fillStyle = '#fff'; g.font = `800 34px ${D}`; g.fillText('2026\u201327', 60, 222); g.fillStyle = OR; g.fillText('NORTHAMPTON', 60, 258);
-  const wt = String(x.wt || '').replace(/[^0-9]/g, '');
+  const lastWt = allBouts().filter(b => b.w === id && b.res && String(b.wt || '').replace(/[^0-9]/g, '')).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).pop(); const wt = String(x.wt || (lastWt && lastWt.wt) || '').replace(/[^0-9]/g, '');
   if (wt) { g.fillStyle = OR; g.font = `800 140px ${D}`; g.fillText(wt, 54, 386); g.fillStyle = '#fff'; g.font = `700 30px ${D}`; g.fillText('POUNDS', 60, 424); }
   const gr = parseInt(x.grade, 10); const cls = gr >= 9 && gr <= 12 ? 2027 + (12 - gr) : null;
-  const tags = [x.level ? String(x.level).toUpperCase() : '', cls ? 'CLASS OF ' + cls : ''].filter(Boolean);
+  const tags = [x.level ? String(x.level).toUpperCase() : M.n ? 'VARSITY' : '', cls ? 'CLASS OF ' + cls : ''].filter(Boolean);
   let tx = 58; tags.forEach(t => { g.font = `800 26px ${D}`; const tw = g.measureText(t).width + 28; rr(tx, 454, tw, 40, 20); g.fillStyle = 'rgba(255,255,255,.13)'; g.fill(); g.fillStyle = '#fff'; g.fillText(t, tx + 14, 483); tx += tw + 10; });
   const order = roster(true).map(r => r.id), no = order.indexOf(id) + 1;
   if (no) { const lab = 'No. ' + String(no).padStart(2, '0'); g.font = `800 28px ${D}`; const lw = g.measureText(lab).width + 30; rr(W - F - 24 - lw, F + 22, lw, 44, 22); g.fillStyle = 'rgba(10,10,11,.72)'; g.fill(); g.fillStyle = '#fff'; g.fillText(lab, W - F - 24 - lw + 15, F + 54); }
@@ -2093,12 +2093,12 @@ async function shareCard4(id) {
   g.fillStyle = OR; g.fillRect(0, HH, W, 8);
   const RB = 184; g.fillStyle = '#121314'; g.fillRect(0, HH + 8, W, RB);
   let y = HH + 8; const X0 = 62, XW = W - 124;
-  g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('VARSITY RECORD', X0, y + 46);
-  if (lead('W')) { g.font = `800 28px ${D}`; const lx = X0 + g.measureText('VARSITY RECORD').width + 20; star(lx + 12, y + 36, 13, OR); g.fillStyle = '#fff'; g.font = `800 24px ${D}`; g.fillText(tied('W') ? 'TIED FOR MOST WINS ON THE TEAM' : 'MOST WINS ON THE TEAM', lx + 32, y + 45); }
+  g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('VARSITY RECORD', X0, y + 46); const hx = X0 + g.measureText('VARSITY RECORD').width + 12; g.fillStyle = '#b9b5ae'; g.font = `700 22px ${D}`; g.fillText('(WINS \u2013 LOSSES)', hx, y + 45); const hx2 = hx + g.measureText('(WINS \u2013 LOSSES)').width + 22;
+  if (lead('W')) { g.font = `800 28px ${D}`; const lx = hx2; star(lx + 12, y + 36, 13, OR); g.fillStyle = '#fff'; g.font = `800 24px ${D}`; g.fillText(tied('W') ? 'TIED FOR MOST WINS ON THE TEAM' : 'MOST WINS ON THE TEAM', lx + 32, y + 45); }
   g.fillStyle = '#fff'; g.font = `800 120px ${D}`; const rec = `${M.W}\u2013${M.L}`; g.fillText(rec, X0 - 4, y + 160); const rw = g.measureText(rec).width;
-  g.fillStyle = '#b9b5ae'; g.font = `700 26px ${D}`; g.fillText('WINS \u2013 LOSSES' + (C.jw + C.jl ? `   \u00b7   JV ${C.jw}\u2013${C.jl}` : ''), X0 + rw + 18, y + 158);
-  const mini = [[M.n ? Math.round(M.W / M.n * 100) + '%' : '\u2013', 'WIN %', false], [String(M.bonus), 'BONUS WINS', lead('bonus')], [String(M.tp), 'TEAM PTS (DUALS)', lead('tp')]];
-  mini.forEach(([v, l, ld], i) => { const cx = W - X0 - 75 - (2 - i) * 158; g.textAlign = 'center'; g.fillStyle = ld ? OR : '#fff'; g.font = `800 58px ${D}`; g.fillText(v, cx, y + 122); g.fillStyle = '#b9b5ae'; g.font = `700 17px ${B}`; g.fillText(l, cx, y + 152); g.textAlign = 'left'; if (ld) { g.font = `800 58px ${D}`; star(cx + g.measureText(v).width / 2 + 20, y + 80, 11, OR); } });
+  if (C.jw + C.jl) { g.fillStyle = '#b9b5ae'; g.font = `700 26px ${D}`; g.fillText(`JV ${C.jw}\u2013${C.jl}`, X0 + rw + 16, y + 158); }
+  const mini = [[M.n ? Math.round(M.W / M.n * 100) + '%' : '\u2013', 'WIN %', false], [String(M.bonus), 'BONUS WINS', lead('bonus')], [M.W ? Math.round(M.bonus / M.W * 100) + '%' : '\u2013', 'BONUS WIN %', false], [String(M.tp), 'TEAM PTS (DUALS)', lead('tp')]];
+  mini.forEach(([v, l, ld], i) => { const cx = W - X0 - 75 - (3 - i) * 146; g.textAlign = 'center'; g.fillStyle = ld ? OR : '#fff'; g.font = `800 58px ${D}`; g.fillText(v, cx, y + 122); g.fillStyle = '#b9b5ae'; g.font = `700 16px ${B}`; g.fillText(l, cx, y + 152); g.textAlign = 'left'; if (ld) { g.font = `800 58px ${D}`; star(cx + g.measureText(v).width / 2 + 20, y + 80, 11, OR); } });
   y += RB;
   // STAT GRID
   g.fillStyle = '#ffffff'; g.fillRect(0, y, W, H - y);
@@ -2139,7 +2139,7 @@ async function shareCard4(id) {
     g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText(`\u00d7 ${l.best.r} reps`, x1, y + 128); });
   y += sh + 26;
   // KEY
-  star(X0 + 8, y - 6, 9, OR); g.fillStyle = MUT; shrinkTo('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision  \u00b7  + lb = weight added', XW - 24, 17, 600, B, 13); g.fillText('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision  \u00b7  + lb = weight added', X0 + 24, y);
+  star(X0 + 8, y - 6, 9, OR); g.fillStyle = MUT; shrinkTo('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision (Bonus win % = share of your wins)  \u00b7  + lb = weight added', XW - 24, 17, 600, B, 13); g.fillText('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision (Bonus win % = share of your wins)  \u00b7  + lb = weight added', X0 + 24, y);
   shrinkTo('3rd period +/\u2212 = points you scored in 3rd periods minus points scored on you in 3rd periods', XW, 17, 600, B, 13); g.fillText('3rd period +/\u2212 = points you scored in 3rd periods minus points scored on you in 3rd periods', X0, y + 24);
   g.restore();
   // metallic frame + footer
@@ -3396,7 +3396,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=15f18048e1', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=45810ef27f', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
