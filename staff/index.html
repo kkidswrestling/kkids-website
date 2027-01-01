@@ -1928,9 +1928,9 @@ function liftGrowth() {
       if (ent.length < 2) continue; const f0 = ent[0].n, l0 = ent[ent.length - 1].n; if (l0 - f0 < 27) continue; ready++;
       let e = null, l = null; ent.filter(z => z.n <= f0 + 13).forEach(z => { if (better(z, e)) e = z; }); ent.filter(z => z.n >= l0 - 13).forEach(z => { if (better(z, l)) l = z; });
       const wl = w => bwLift ? (w ? '+' + w + ' lbs' : 'body weight') : w + ' lbs';
-      if (l.w > e.w) { if (bwLift) rows.push({ id, tier: 2, v: l.w - e.w, big: '+' + (l.w - e.w) + ' lbs', det: `${wl(e.w)} \u2192 ${wl(l.w)}` });
-        else { const v = Math.round((l.w - e.w) / e.w * 100); rows.push({ id, tier: 2, v, lbs: l.w - e.w, big: '+' + v + '%', det: `${e.w} \u2192 ${l.w} lbs (+${l.w - e.w})` }); } }
-      else if (l.w === e.w && l.r > e.r) rows.push({ id, tier: 1, v: l.r - e.r, big: '+' + (l.r - e.r) + ' rep' + (l.r - e.r === 1 ? '' : 's'), det: `${wl(l.w)}: ${e.r} \u2192 ${l.r} reps` });
+      if (l.w > e.w) { if (bwLift) rows.push({ id, a: e, b: l, tier: 2, v: l.w - e.w, big: '+' + (l.w - e.w) + ' lbs', det: `${wl(e.w)} \u2192 ${wl(l.w)}` });
+        else { const v = Math.round((l.w - e.w) / e.w * 100); rows.push({ id, a: e, b: l, tier: 2, v, lbs: l.w - e.w, big: '+' + v + '%', det: `${e.w} \u2192 ${l.w} lbs (+${l.w - e.w})` }); } }
+      else if (l.w === e.w && l.r > e.r) rows.push({ id, a: e, b: l, tier: 1, v: l.r - e.r, big: '+' + (l.r - e.r) + ' rep' + (l.r - e.r === 1 ? '' : 's'), det: `${wl(l.w)}: ${e.r} \u2192 ${l.r} reps` });
     }
     rows.sort((a, b) => b.tier - a.tier || b.v - a.v || (b.lbs || 0) - (a.lbs || 0) || rosterName(a.id).localeCompare(rosterName(b.id)));
     rows.forEach((r, i) => { const pr = rows[i - 1]; r.rank = pr && pr.tier === r.tier && Math.abs(pr.v - r.v) < 1e-9 ? pr.rank : i + 1; });
@@ -2354,6 +2354,130 @@ async function shareLifts2() {
   g.fillStyle = MUT; g.font = `600 17px ${B}`;
   g.fillText('Strongest: heaviest set \u00f7 body weight that day (chin-ups and dips: added weight \u00f7 body weight).', X0, H - 96);
   g.fillText('Growth: your best set in your first 2 weeks of lifting vs your last 2 weeks (% added; chin-ups, dips: lbs).', X0, H - 72);
+  await S.finish('lifting', 'Lifting leaders');
+}
+
+function segBar(g, rr, x, y, w, h, parts) { const tot = parts.reduce((a, q) => a + q[0], 0); g.save(); rr(x, y, w, h, h / 2); g.clip(); g.fillStyle = '#e4dfd7'; g.fillRect(x, y, w, h); let xx = x; if (tot) parts.forEach(([n, col]) => { if (!n) return; const ww = w * n / tot; g.fillStyle = col; g.fillRect(xx, y, ww + .5, h); xx += ww; }); g.restore(); }
+function heroTiles(S, y, tiles, h) { const { g, D, B, OR, X0, XW, rr, star } = S; const bw = (XW - 12 * (tiles.length - 1)) / tiles.length;
+  tiles.forEach(([v, l, hot], i) => { const x1 = X0 + i * (bw + 12); rr(x1, y, bw, h, 16); g.fillStyle = hot ? OR : '#151617'; g.fill();
+    if (!hot) { g.save(); rr(x1, y, bw, h, 16); g.clip(); g.fillStyle = OR; g.fillRect(x1, y, bw, 7); g.restore(); } else star(x1 + 30, y + 32, 14, '#fff');
+    g.textAlign = 'center'; g.fillStyle = v === '0' ? '#8d877e' : '#fff'; g.font = `800 84px ${D}`; g.fillText(v, x1 + bw / 2, y + h - 56); g.fillStyle = hot ? 'rgba(255,255,255,.92)' : '#c9c4bc'; g.font = `700 19px ${B}`; g.fillText(l, x1 + bw / 2, y + h - 24); g.textAlign = 'left'; }); }
+function cfStand(ds) { const active = new Set(roster(true).map(x => x.id)); const tot = {};
+  for (const d of ds) { const pts = cfPointsFor(d); for (const [id, v] of Object.entries(pts)) { if (!active.has(id)) continue; const t = tot[id] = tot[id] || { id, pts: 0, n: 0 }; t.pts += v.pts; t.n++; } }
+  const a = Object.values(tot).sort((x, y) => y.pts - x.pts || y.n - x.n); a.forEach((x, i) => { x.rank = i && a[i - 1].pts === x.pts ? a[i - 1].rank : i + 1; }); return a; }
+function moveTag(g, D, mv, x, y, align, px) { if (mv === undefined) return; px = px || 24; g.save(); g.textBaseline = 'middle'; g.font = `800 ${px}px ${D}`;
+  const txt = mv === 'new' ? 'NEW' : mv === 0 ? '\u2013' : String(Math.abs(mv)); const tri = typeof mv === 'number' && mv !== 0; const tw = g.measureText(txt).width + (tri ? px * .7 : 0);
+  let x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x; const col = mv === 'new' || mv > 0 ? '#e2570f' : '#a39d93';
+  if (tri) { const s2 = px * .26, cx = x0 + s2, cy = y; g.fillStyle = col; g.beginPath(); if (mv > 0) { g.moveTo(cx - s2, cy + s2 * .8); g.lineTo(cx + s2, cy + s2 * .8); g.lineTo(cx, cy - s2 * .9); } else { g.moveTo(cx - s2, cy - s2 * .8); g.lineTo(cx + s2, cy - s2 * .8); g.lineTo(cx, cy + s2 * .9); } g.closePath(); g.fill(); x0 += px * .7; }
+  g.fillStyle = mv === 0 ? '#b9b3aa' : col; g.textAlign = 'left'; g.fillText(txt, x0, y + 1); g.restore(); }
+async function shareAtt3() {
+  const A = attData(); if (!A.rows.length) { toast('No attendance marked yet.'); return; }
+  const perf = A.rows.filter(r => r.here === r.tot), perRow = 7, wallRows = Math.ceil(perf.length / perRow), rowH = 52;
+  const H = Math.max(1920, 258 + 30 + 150 + (perf.length ? 90 + wallRows * 150 : 0) + 120 + A.rows.length * rowH + 130);
+  const S = await swagStart('ATTENDANCE', 'season so far, through ' + short(A.days[A.days.length - 1]), H);
+  const { g, D, B, OR, INK, MUT, X0, XW, fit, shrinkTo, rr, star, face } = S; const fm = await faces(A.rows.map(r => r.id));
+  const COL = { on: OR, late: '#f6b88c', ex: '#a39d93', ab: '#151617' };
+  let y = S.top + 30;
+  heroTiles(S, y, [[Math.round(A.team * 100) + '%', 'TEAM ON TIME', false], [String(A.days.length), 'PRACTICES HELD', false], [String(A.perfect), 'PERFECT ATTENDANCE', A.perfect > 0]], 150);
+  y += 150;
+  if (perf.length) { y += 58; star(X0 + 12, y - 11, 14, OR); g.fillStyle = OR; g.font = `800 32px ${D}`; const pw = g.measureText('PERFECT ATTENDANCE').width; g.fillText('PERFECT ATTENDANCE', X0 + 34, y); g.fillStyle = MUT; g.font = `600 19px ${B}`; g.fillText('on time at every practice', X0 + 34 + pw + 14, y - 2);
+    y += 14; const cw = XW / perRow;
+    perf.forEach((r, i) => { const inRow = Math.min(perRow, perf.length - Math.floor(i / perRow) * perRow), off = (XW - inRow * cw) / 2; const cx = X0 + off + cw * (i % perRow) + cw / 2, cy = y + 62 + Math.floor(i / perRow) * 150; face(fm, r.id, cx, cy, 50, OR);
+      const nm = String(r.name).split(/\s+/); g.textAlign = 'center'; g.fillStyle = INK; g.fillText(fit(nm[0], cw - 8, `800 22px ${D}`), cx, cy + 78); g.fillStyle = MUT; g.fillText(fit(nm.slice(1).join(' '), cw - 8, `700 18px ${D}`), cx, cy + 98); g.textAlign = 'left'; });
+    y += wallRows * 150 + 16; }
+  y += 56; g.fillStyle = OR; g.font = `800 32px ${D}`; g.fillText('EVERY WRESTLER', X0, y); const ew = g.measureText('EVERY WRESTLER').width; g.fillStyle = MUT; g.font = `600 19px ${B}`; g.fillText('out of ' + A.days.length + ' practices', X0 + ew + 14, y - 2);
+  { let kx = X0 + XW; g.font = `700 17px ${B}`; [['Absent', COL.ab], ['Excused', COL.ex], ['Late', COL.late], ['On time', COL.on]].forEach(([l, c2]) => { const tw = g.measureText(l).width; kx -= tw; g.fillStyle = MUT; g.fillText(l, kx, y - 3); kx -= 20; rr(kx, y - 17, 14, 14, 3); g.fillStyle = c2; g.fill(); kx -= 18; }); }
+  g.fillStyle = '#ebe7e0'; g.fillRect(X0, y + 14, XW, 3); y += 30;
+  const barX = X0 + 372, barW = 236, pctR = barX + barW + 86, cols = [[X0 + XW - 222, 'ON TIME', 'here'], [X0 + XW - 148, 'LATE', 'late'], [X0 + XW - 80, 'EXC', 'ex'], [X0 + XW - 18, 'ABS', 'ab']];
+  g.fillStyle = MUT; g.font = `700 15px ${B}`; g.textAlign = 'center'; cols.forEach(([cx, l]) => g.fillText(l, cx, y + 8)); g.textAlign = 'right'; g.fillText('ON TIME %', pctR, y + 8); g.textAlign = 'left'; y += 18;
+  A.rows.forEach((r, i) => { const ry = y + i * rowH, mid = ry + rowH / 2, full = r.here === r.tot;
+    if (full) { rr(X0 - 8, ry + 3, XW + 16, rowH - 6, 12); g.fillStyle = '#fff1e8'; g.fill(); }
+    g.textBaseline = 'middle'; g.textAlign = 'right'; g.fillStyle = full ? OR : '#8d877e'; g.font = `800 28px ${D}`; g.fillText(String(r.rank), X0 + 36, mid); g.textAlign = 'left';
+    face(fm, r.id, X0 + 68, mid, 20, full ? OR : null);
+    g.fillStyle = INK; { const nf = shrinkTo(r.name, barX - X0 - 112, 24, full ? 700 : 600, B, 19); g.fillText(fit(r.name, barX - X0 - 112, `${full ? 700 : 600} ${nf}px ${B}`), X0 + 98, mid); }
+    segBar(g, rr, barX, mid - 8, barW, 16, [[r.here, COL.on], [r.late, COL.late], [r.ex, COL.ex], [r.ab, COL.ab]]);
+    g.textAlign = 'right'; g.fillStyle = full ? OR : INK; g.font = `800 30px ${D}`; g.fillText(Math.round(r.pct * 100) + '%', pctR, mid);
+    g.textAlign = 'center'; cols.forEach(([cx, l, k]) => { const v = r[k]; g.fillStyle = v ? (k === 'here' ? INK : INK) : '#cfcac2'; g.font = `${v ? 800 : 600} 26px ${D}`; g.fillText(String(v), cx, mid); });
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
+  y += A.rows.length * rowH + 34;
+  g.fillStyle = MUT; g.font = `600 17px ${B}`; g.fillText('Out of every practice. Only on time counts toward the %. Late, excused and absent count against.', X0, y);
+  await S.finish('attendance', 'Attendance');
+}
+async function shareBoard3() {
+  const L = leaderData(); const top = L.stand.slice(0, 15), pod = top.slice(0, 3), rest = top.slice(3), rowH = 54;
+  const prev = L.ds.length > 1 ? cfStand(L.ds.slice(0, -1)) : null; const pr = {}; if (prev) prev.forEach(x => { pr[x.id] = x.rank; });
+  const mv = id => { if (!prev) return undefined; const cur = L.stand.find(x => x.id === id); return pr[id] === undefined ? 'new' : pr[id] - cur.rank; };
+  const H = Math.max(1350, 258 + 60 + (pod.length ? 470 : 80) + (rest.length ? 60 + rest.length * rowH : 0) + (L.lastD ? 100 + L.latest.length * 70 : 0) + 130);
+  const S = await swagStart('CROSSFIT', L.lastD ? 'standings through ' + short(L.lastD) : 'standings', H);
+  const { g, W, D, B, OR, INK, MUT, TILE, X0, XW, fit, rr, star, face } = S; const fm = await faces(top.map(x => x.id).concat(L.latest.map(r => r.id)));
+  let y = S.top + 56; g.fillStyle = OR; g.font = `800 32px ${D}`; g.fillText('STANDINGS \u00b7 POINTS THIS SEASON', X0, y);
+  if (!pod.length) { g.fillStyle = MUT; g.font = `600 28px ${B}`; g.fillText('No CrossFit scores yet.', X0, y + 60); y += 80; }
+  else { const base = y + 40, spots = [[0, W / 2, 112, 0], [1, W / 2 - 310, 86, 44], [2, W / 2 + 310, 86, 64]];
+    spots.forEach(([k, cx, r, dy]) => { const x = pod[k]; if (!x) return; const cy = base + r + 10 + dy;
+      if (k === 0) { const glow = g.createRadialGradient(cx, cy, r * .6, cx, cy, r * 1.7); glow.addColorStop(0, 'rgba(226,87,15,.28)'); glow.addColorStop(1, 'rgba(226,87,15,0)'); g.fillStyle = glow; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }
+      face(fm, x.id, cx, cy, r, k === 0 ? OR : '#151617');
+      g.beginPath(); g.arc(cx + r * .72, cy + r * .72, r * .3, 0, 7); g.fillStyle = k === 0 ? OR : INK; g.fill(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * .36)}px ${D}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(x.rank), cx + r * .72, cy + r * .74); g.textBaseline = 'alphabetic';
+      if (k === 0) star(cx, cy - r - 24, 18, OR);
+      const nm = String(rosterName(x.id)).split(/\s+/); g.fillStyle = MUT; g.fillText(fit(nm[0].toUpperCase(), 280, `700 ${k === 0 ? 26 : 22}px ${D}`), cx, cy + r + 38);
+      g.fillStyle = INK; g.fillText(fit(nm.slice(1).join(' ').toUpperCase(), 290, `800 ${k === 0 ? 46 : 36}px ${D}`), cx, cy + r + (k === 0 ? 82 : 74));
+      g.fillStyle = OR; g.font = `800 ${k === 0 ? 44 : 36}px ${D}`; g.fillText(Math.round(x.pts) + ' PTS', cx, cy + r + (k === 0 ? 128 : 112)); g.textAlign = 'left';
+      if (mv(x.id) !== 0) moveTag(g, D, mv(x.id), cx, cy + r + (k === 0 ? 162 : 142), 'center', 26); });
+    y = base + 470 - 40; }
+  const lead = top.length ? top[0].pts : 1;
+  if (rest.length) { y += 20; rest.forEach((x, i) => { const ry = y + i * rowH, mid = ry + rowH / 2; if (i % 2 === 0) { rr(X0 - 8, ry + 3, XW + 16, rowH - 6, 12); g.fillStyle = TILE; g.fill(); }
+      g.textBaseline = 'middle'; g.textAlign = 'right'; g.fillStyle = '#8d877e'; g.font = `800 30px ${D}`; g.fillText(String(x.rank), X0 + 40, mid); g.textAlign = 'left';
+      face(fm, x.id, X0 + 76, mid, 21, null); g.fillStyle = INK; g.fillText(fit(rosterName(x.id), 290, `600 25px ${B}`), X0 + 110, mid);
+      moveTag(g, D, mv(x.id), X0 + 412, mid, 'left', 24);
+      const bx = X0 + 480, bw = XW - 480 - 196; rr(bx, mid - 7, bw, 14, 7); g.fillStyle = '#e4dfd7'; g.fill(); if (x.pts > 0) { rr(bx, mid - 7, Math.max(14, bw * x.pts / lead), 14, 7); g.fillStyle = OR; g.fill(); }
+      g.textAlign = 'right'; g.fillStyle = MUT; g.font = `600 17px ${B}`; g.fillText(x.n + ' CrossFit' + (x.n === 1 ? '' : 's'), X0 + XW - 74, mid); g.fillStyle = INK; g.font = `800 32px ${D}`; g.fillText(String(Math.round(x.pts)), X0 + XW - 8, mid); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
+    y += rest.length * rowH; }
+  if (L.lastD) { y += 66; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(fit(('LATEST \u00b7 ' + cfName(L.lastD) + ' \u00b7 ' + short(L.lastD)).toUpperCase(), XW, `800 30px ${D}`), X0, y); g.fillStyle = '#ebe7e0'; g.fillRect(X0, y + 14, XW, 3); y += 24;
+    const hi = cfHigh(L.lastD), best = L.latest.length ? L.latest[0].v : 0, pts = cfPointsFor(L.lastD);
+    L.latest.forEach((r, i) => { const mid = y + i * 70 + 35, one = i === 0; if (one) { rr(X0 - 8, mid - 31, XW + 16, 62, 14); g.fillStyle = '#151617'; g.fill(); }
+      g.textBaseline = 'middle'; g.fillStyle = OR; g.font = `800 26px ${D}`; g.fillText(['1ST', '2ND', '3RD'][i], X0 + 6, mid);
+      face(fm, r.id, X0 + 96, mid, 26, one ? OR : null); g.fillStyle = one ? '#fff' : INK; g.fillText(fit(rosterName(r.id), 270, `${one ? 700 : 600} 24px ${B}`), X0 + 134, mid);
+      { let gap = ''; const sc = String(r.t).trim(); if (one) gap = hi ? 'Top score' : 'Fastest time'; else if (!hi) { const d2 = r.v - best; gap = d2 >= 60 ? Math.floor(d2 / 60) + ':' + String(d2 % 60).padStart(2, '0') + ' behind' : d2 + ' sec behind'; } else if (/^\d+(\.\d+)?$/.test(sc) && best < 1000) { const d2 = Math.round((best - r.v) * 10) / 10; gap = d2 + (d2 === 1 ? ' rep' : ' reps') + ' behind'; }
+      if (gap) { g.fillStyle = one ? OR : MUT; g.font = `${one ? 800 : 700} ${one ? 24 : 21}px ${one ? D : B}`; g.fillText(one ? gap.toUpperCase() : gap, X0 + 440, mid); } }
+      g.textAlign = 'right'; g.fillStyle = one ? '#fff' : INK; g.font = `800 34px ${D}`; g.fillText(fit(String(r.t), 120, `800 34px ${D}`), X0 + XW - 8, mid - 8); g.fillStyle = one ? '#c9c4bc' : MUT; g.font = `600 16px ${B}`; g.fillText('+' + Math.round(pts[r.id] ? pts[r.id].pts : 0) + ' pts', X0 + XW - 8, mid + 18); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
+    y += L.latest.length * 70; }
+  y += 44; g.fillStyle = MUT; g.font = `600 17px ${B}`; g.fillText(`Points: 100 for 1st down to 10 for last \u00b7 modified 9 to 1 \u00b7 beat your last score +${PR_BONUS} \u00b7 absent 0`, X0, y);
+  if (prev) { y += 24; g.fillText('\u25b2\u25bc = places moved since the last CrossFit. Bars: points compared to the leader.', X0, y); }
+  await S.finish('crossfit', 'CrossFit standings');
+}
+async function shareLifts3() {
+  const L = leaderData(); const G = liftGrowth(); let last = '';
+  roster(true).forEach(x => Object.keys(((st.lifts[x.id] || {}).log) || {}).forEach(d => { if (d > last && d <= todayIso()) last = d; }));
+  const H = 1920; const S = await swagStart('LIFTING', 'season so far' + (last ? ', through ' + short(last) : ''), H);
+  const { g, D, B, OR, INK, MUT, X0, XW, fit, rr, star, face } = S;
+  const ids = []; L.lifts.forEach((l, i) => { l.top.forEach(t => ids.push(t.id)); G[i].top.forEach(r => ids.push(r.id)); }); const fm = await faces(ids);
+  const top0 = S.top + 14, bh = Math.floor((H - top0 - 110) / L.lifts.length), cw = (XW - 48) / 2;
+  L.lifts.forEach((l, i) => { const gr = G[i]; const y0 = top0 + i * bh;
+    g.fillStyle = OR; g.font = `800 38px ${D}`; g.fillText(l.name.toUpperCase(), X0, y0 + 46); g.fillStyle = '#ebe7e0'; g.fillRect(X0, y0 + 60, XW, 3); g.fillRect(X0 + cw + 23, y0 + 78, 2, bh - 92);
+    const col = (x0, head, rows, empty, growth) => { g.fillStyle = MUT; g.font = `700 19px ${B}`; g.fillText(head, x0, y0 + 96);
+      if (!rows.length) { g.fillStyle = '#8d877e'; g.fillText(fit(empty, cw, `500 22px ${B}`), x0, y0 + 140); return; }
+      const rh = Math.min(64, Math.floor((bh - 118) / 3));
+      rows.forEach((r, j) => { const mid = y0 + 104 + j * rh + rh / 2, one = r.rank === 1, hot = one && !growth;
+        if (one) { rr(x0 - 6, mid - rh / 2 + 3, cw + 12, rh - 6, 12); g.fillStyle = hot ? OR : '#fff1e8'; g.fill(); }
+        g.textBaseline = 'middle';
+        if (hot) star(x0 + 14, mid, 13, '#fff'); else { g.fillStyle = one ? OR : '#8d877e'; g.font = `800 28px ${D}`; g.fillText(String(r.rank), x0 + 2, mid); }
+        face(fm, r.id, x0 + 50, mid, 21, hot ? '#fff' : one ? OR : null);
+        g.font = `800 32px ${D}`; const vw = g.measureText(r.big).width; g.textAlign = 'right'; g.fillStyle = hot ? '#fff' : one ? OR : INK; g.fillText(r.big, x0 + cw, mid - 9); g.textAlign = 'left';
+        g.fillStyle = hot ? '#fff' : INK; g.fillText(fit(r.name, cw - 84 - vw - 12, `${one ? 700 : 600} 22px ${B}`), x0 + 80, mid - 9);
+        if (growth && r.a && r.b) { const bwLift = l.k === 'chin' || l.k === 'dip', reps = r.tier === 1; const av = reps ? +r.a.r : +r.a.w, bv = reps ? +r.b.r : +r.b.w;
+          const lab = v => reps ? v + '' : bwLift ? (v ? '+' + v : 'BW') : v + ''; const txt = `${lab(av)} \u2192 ${lab(bv)}${reps ? ' reps' : ' lbs'}`;
+          g.font = `700 17px ${B}`; const tw = g.measureText(txt).width; const bx = x0 + 80, bwid = cw - 80 - tw - 14, mx = Math.max(av, bv) || 1;
+          { const sw = av > 0 ? Math.round(bwid * av / mx) : 0; g.save(); rr(bx, mid + 9, bwid, 11, 5.5); g.clip(); g.fillStyle = OR; g.fillRect(bx, mid + 9, bwid, 11); if (sw) { g.fillStyle = '#b9b3aa'; g.fillRect(bx, mid + 9, sw, 11); g.fillStyle = '#fff'; g.fillRect(bx + sw, mid + 9, 2, 11); } g.restore(); }
+          g.textAlign = 'right'; g.fillStyle = MUT; g.fillText(txt, x0 + cw, mid + 15); g.textAlign = 'left'; }
+        else { g.fillStyle = hot ? 'rgba(255,255,255,.92)' : MUT; g.fillText(fit(r.det, cw - 84, `500 18px ${B}`), x0 + 80, mid + 15); }
+        g.textBaseline = 'alphabetic'; }); };
+    const keyOf = t => t.ratio + '|' + t.r;
+    const sRows = l.top.map(t => ({ id: t.id, name: rosterName(t.id), big: t.ratio > 0 ? t.ratio.toFixed(2) + '\u00d7' : 'BW \u00d7 ' + t.r, det: liftDetail(t, true), rank: l.top.findIndex(q => keyOf(q) === keyOf(t)) + 1 }));
+    const gRows = gr.top.map(r => ({ id: r.id, name: rosterName(r.id), big: r.big, det: r.det, rank: r.rank, a: r.a, b: r.b, tier: r.tier }));
+    col(X0, 'STRONGEST \u00b7 POUND FOR POUND', sRows, 'No sets with a body weight yet', false);
+    col(X0 + cw + 48, 'MOST GROWTH THIS SEASON', gRows, gr.ready ? 'No gains logged yet' : 'Shows after about 4 weeks of lifting', true); });
+  g.fillStyle = MUT; g.font = `600 17px ${B}`;
+  g.fillText('Strongest: heaviest set \u00f7 body weight that day (chin-ups, dips: added weight). \u2605 = team\u2019s strongest.', X0, H - 96);
+  g.fillText('Growth bars: gray = your best set in your first 2 weeks, orange = what you\u2019ve added since.', X0, H - 72);
   await S.finish('lifting', 'Lifting leaders');
 }
 async function shareCard2(id) {
@@ -3497,9 +3621,9 @@ document.addEventListener('click', async e => {
   if (act === 'attchip') { const i = document.querySelector('.attin[data-id="' + t.dataset.id + '"]'); const v = i && i.value.trim() ? i.value.trim() + '; ' + t.dataset.v : t.dataset.v; if (i) i.value = v; await saveAttNote(t.dataset.id, v); render(); return; }
   if (act === 'attnoteclose') { const i = document.querySelector('.attin[data-id="' + t.dataset.id + '"]'); attNoteOpen = null; if (i) await saveAttNote(t.dataset.id, i.value); render(); return; }
   if (act === 'attnoteclear') { attNoteOpen = null; await saveAttNote(t.dataset.id, ''); render(); return; }
-  if (act === 'shareboard') { await shareBoard2(); return; }
-  if (act === 'shareatt') { await shareAtt2(); return; }
-  if (act === 'sharelifts') { await shareLifts2(); return; }
+  if (act === 'shareboard') { await shareBoard3(); return; }
+  if (act === 'shareatt') { await shareAtt3(); return; }
+  if (act === 'sharelifts') { await shareLifts3(); return; }
   if (act === 'wcard') { await shareCard4(t.dataset.id); return; }
   if (act === 'wfchip') { const i = $('#wf-text'); if (i) { i.value = t.dataset.t; i.focus(); } return; }
   if (act === 'wfadd') { const id = t.dataset.id, d = ($('#wf-date') || {}).value, txt = (($('#wf-text') || {}).value || '').trim(); if (!d || !txt) { toast('Pick a date and say what happened'); return; }
@@ -3604,7 +3728,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=d846f0afb9', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=1fc78711d5', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
