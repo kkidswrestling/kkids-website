@@ -1911,16 +1911,16 @@ async function shareCard2(id) {
   const cls = C.cls, lw = C.wis[C.wis.length - 1], fw = C.wis[0];
   const lastOver = lw && cls ? +lw.w > cls * (1 + flagPct(lw.d) / 100) : false;
   const LS = limitStats(id);
-  const wv = C.flags.length ? [`${C.flags.length} weight issue${C.flags.length > 1 ? 's' : ''} this season`, RED] : LS && LS.pct < .8 ? ['Over the daily limit too often', RED] : lastOver ? ['Over the practice limit last weigh-in', AMB] : lw ? ['On track', GRN] : ['No weigh-ins yet', MUT];
+  const wv = C.flags.length ? [`${C.flags.length} weight issue${C.flags.length > 1 ? 's' : ''} this season`, RED] : LS && LS.pct < .8 ? ['More than 4% over your class too often', RED] : lastOver ? ['More than 4% over your class at your last weigh-in', AMB] : lw ? ['On track', GRN] : ['No weigh-ins yet', MUT];
   sect('Weight', wv[0], wv[1]);
   if (C.wis.length) { line(`Started ${fw.w} (${short(fw.d).replace(/^\w+ /, '')}) \u2192 now ${lw.w} (${short(lw.d).replace(/^\w+ /, '')})` + (C.wis.length > 1 ? `: ${(+lw.w - +fw.w) >= 0 ? 'up' : 'down'} ${Math.abs(+lw.w - +fw.w).toFixed(1)} lbs` : '') + (cls ? ` \u00b7 your class: ${x.wt}` : ''), y, `500 27px ${B}`, TXT); y += 18;
     if (C.wis.length > 1) { const ch = 150, x0 = 56, cw = W - 112; const lim = cls ? Math.round(cls * 1.04 * 10) / 10 : 0; const ws = C.wis.map(w => +w.w).concat(cls ? [cls, lim] : []); let lo = Math.min(...ws) - 1, hi = Math.max(...ws) + 1; const Y = v => y + 14 + ch - (v - lo) / (hi - lo) * ch; const X = i => x0 + 20 + i * (cw - 40) / (C.wis.length - 1);
       g.fillStyle = '#1d1f22'; g.fillRect(x0, y + 4, cw, ch + 20);
-      if (cls) { g.strokeStyle = OR; g.lineWidth = 2; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(x0, Y(cls)); g.lineTo(x0 + cw, Y(cls)); g.stroke(); g.setLineDash([]); g.fillStyle = OR; g.font = `700 22px ${B}`; g.fillText(`${x.wt} class`, x0 + 10, Y(cls) - 8); g.strokeStyle = '#6b6761'; g.setLineDash([4, 8]); g.beginPath(); g.moveTo(x0, Y(lim)); g.lineTo(x0 + cw, Y(lim)); g.stroke(); g.setLineDash([]); g.fillStyle = MUT; g.font = `600 21px ${B}`; g.textAlign = 'right'; g.fillText(`daily limit ${lim}`, x0 + cw - 10, Y(lim) - 8); g.textAlign = 'left'; }
+      if (cls) { g.strokeStyle = OR; g.lineWidth = 2; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(x0, Y(cls)); g.lineTo(x0 + cw, Y(cls)); g.stroke(); g.setLineDash([]); g.fillStyle = OR; g.font = `700 22px ${B}`; g.fillText(`${x.wt} class`, x0 + 10, Y(cls) - 8); g.strokeStyle = '#6b6761'; g.setLineDash([4, 8]); g.beginPath(); g.moveTo(x0, Y(lim)); g.lineTo(x0 + cw, Y(lim)); g.stroke(); g.setLineDash([]); g.fillStyle = MUT; g.font = `600 21px ${B}`; g.textAlign = 'right'; g.fillText(`4% over: ${lim}`, x0 + cw - 10, Y(lim) - 8); g.textAlign = 'left'; }
       g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); C.wis.forEach((w, i) => { i ? g.lineTo(X(i), Y(+w.w)) : g.moveTo(X(i), Y(+w.w)); }); g.stroke();
       const fd = new Set(C.flags.map(f => f.d)); C.wis.forEach((w, i) => { g.fillStyle = fd.has(w.d) ? RED : '#fff'; g.beginPath(); g.arc(X(i), Y(+w.w), fd.has(w.d) ? 9 : 5, 0, 7); g.fill(); });
       y += ch + 40; } else y += 18;
-    if (LS) { line(`Under your daily limit on ${LS.ok} of ${LS.n} weigh-ins (${Math.round(LS.pct * 100)}%)`, y + 14, `700 27px ${B}`, LS.pct >= 1 ? GRN : LS.pct >= .8 ? AMB : RED); line('Daily limit: 4% over your class (2% the day before a match)', y + 50, `500 23px ${B}`, MUT); y += 74; }
+    if (LS) { line(`Within 4% of your class on ${LS.ok} of ${LS.n} weigh-ins (${Math.round(LS.pct * 100)}%)`, y + 14, `700 27px ${B}`, LS.pct >= 1 ? GRN : LS.pct >= .8 ? AMB : RED); line(`4% over ${x.wt} = ${Math.round(cls * 1.04 * 10) / 10}. The day before a match it's 2%.`, y + 50, `500 23px ${B}`, MUT); y += 74; }
     y += 18; }
   if (C.flags.length) { C.flags.slice(-3).forEach(f => { line(`\u2715 ${short(f.d)}${evTitle(f.d) ? ' \u00b7 ' + evTitle(f.d) : ''}: ${f.t}`, y + 8, `700 27px ${B}`, RED); y += 40; }); y += 4; }
   if (x.minWt) { line(`Lowest weight you're certified for: ${x.minWt}`, y + 6, `500 24px ${B}`, MUT); y += 20; }
@@ -2780,7 +2780,7 @@ function limitTable(r) {
   rows.sort((a, b) => a.pct - b.pct || b.n - a.n || a.x.name.localeCompare(b.x.name));
   const N = rows.reduce((s2, z) => s2 + z.n, 0), OK = rows.reduce((s2, z) => s2 + z.ok, 0);
   let h = `<h2 class="sect">Staying within the limit this season</h2><p class="muted" style="margin:-4px 0 10px;font-size:13px">Within = at or under 4% over his class (2% the day before a competition), using his current class. Team: <b>${Math.round(OK / N * 100)}%</b> of ${N} weigh-ins.</p>`;
-  h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Wrestler</th><th class="num">Under</th><th style="width:30%">Rate</th><th>Last over</th></tr></thead><tbody>';
+  h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Wrestler</th><th class="num">Within 4%</th><th style="width:30%">Rate</th><th>Last over</th></tr></thead><tbody>';
   for (const z of rows) { const p = Math.round(z.pct * 100); h += `<tr><td><a href="#w-${z.x.id}">${esc(z.x.name)}</a></td><td class="num">${z.ok} of ${z.n}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${p}%;${p < 80 ? 'background:var(--bad)' : ''}"></i></div><span class="num">${p}%</span></div></td><td>${z.lastOver ? esc(short(z.lastOver)) : '–'}</td></tr>`; }
   return h + '</tbody></table></div>';
 }
@@ -3130,7 +3130,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=65f905cd56', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=45cf9fbf99', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
