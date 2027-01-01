@@ -1894,13 +1894,14 @@ async function shareCard2(id) {
   const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif', OR = '#e2570f', RED = '#ff6b6b', GRN = '#4cc38a', AMB = '#f5b83d', MUT = '#b3aea6', TXT = '#e9e6e1';
   const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
   const line = (t, y, font, col, x0 = 56, max = W - 112) => { g.fillStyle = col; g.fillText(fit(t, max, font), x0, y); };
-  g.fillStyle = '#151617'; g.fillRect(0, 0, W, H); g.fillStyle = OR; g.fillRect(0, 0, W, 10);
   const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/img/logo-192.png'; });
+  const paint = EXTRA => {
+  g.fillStyle = '#151617'; g.fillRect(0, 0, W, H); g.fillStyle = OR; g.fillRect(0, 0, W, 10);
   if (logo) g.drawImage(logo, 56, 44, 112, 112);
   g.textBaseline = 'alphabetic'; line(x.name.toUpperCase(), 110, `800 66px ${D}`, '#fff', 190, W - 246);
   line([x.wt ? x.wt + ' lbs' : '', x.level || '', 'Season check-in \u00b7 ' + short(todayIso())].filter(Boolean).join(' \u00b7 '), 150, `500 28px ${B}`, '#b9b5ae', 192, W - 248);
   let y = 198;
-  const sect = (title, verdict, col) => { g.fillStyle = '#222427'; g.fillRect(40, y, W - 80, 4); y += 44; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(title.toUpperCase(), 56, y); y += 50; line(verdict, y, `800 46px ${D}`, col); y += 44; };
+  const sect = (title, verdict, col) => { y += EXTRA * .4; g.fillStyle = '#222427'; g.fillRect(40, y, W - 80, 4); y += 44 + EXTRA * .6; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(title.toUpperCase(), 56, y); y += 50; line(verdict, y, `800 46px ${D}`, col); y += 44; };
   const t = C.t;
   // MATCHES
   sect('Matches', t.n ? `You've won ${t.W} of ${t.n} varsity matches` : 'No varsity matches yet', '#fff');
@@ -1928,13 +1929,20 @@ async function shareCard2(id) {
   const lv = !LT.some(l => l.n) ? ['No lifts logged yet', MUT] : !cmp.length ? ['First lifts logged: next time shows your progress', MUT] : [`Stronger in ${up} of ${cmp.length} lift${cmp.length > 1 ? 's' : ''}`, up === cmp.length ? GRN : up >= cmp.length / 2 ? AMB : RED];
   sect('Strength', lv[0], lv[1]);
   const sv = e => e.w > 0 ? `${e.w} lbs \u00d7 ${e.r}` : `${e.r} reps`;
-  const rh = Math.min(54, Math.floor((H - 74 - y) / LT.length));
-  LT.forEach((l, i) => { const ry = y + 8 + i * rh + rh * .6; g.fillStyle = '#fff'; g.font = `600 27px ${B}`; g.fillText(l.name, 56, ry);
+  const showL = LT.some(l => l.n); const rh = showL ? Math.min(54, Math.floor((H - 74 - y) / LT.length)) : 0;
+  if (showL) LT.forEach((l, i) => { const ry = y + 8 + i * rh + rh * .6; g.fillStyle = '#fff'; g.font = `600 27px ${B}`; g.fillText(l.name, 56, ry);
     if (!l.n) { g.fillStyle = MUT; g.font = `500 25px ${B}`; g.fillText('not logged', 330, ry); return; }
     g.fillStyle = TXT; g.font = `500 26px ${B}`; g.fillText(l.n > 1 ? `${sv(l.a)}  \u2192  ${sv(l.b)}` : `${sv(l.b)} (first time)`, 330, ry);
     if (l.n > 1) { g.textAlign = 'right'; g.fillStyle = l.dir > 0 ? GRN : l.dir < 0 ? RED : MUT; g.font = `800 30px ${D}`; g.fillText((l.dir > 0 ? '\u25b2 ' : l.dir < 0 ? '\u25bc ' : '') + l.chg, W - 56, ry); g.textAlign = 'left'; } });
+  y += showL ? LT.length * rh + 8 : 0;
   g.fillStyle = '#8a867f'; g.font = `500 21px ${B}`; g.fillText('Lifts compare your first logged set to your latest. Late, excused and absent all count against on time.', 56, H - 28);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
+  return y;
+  };
+  const endY = paint(0); const y2 = paint(Math.max(0, Math.min(70, (H - 90 - endY) / 5)));
+  let cOut = c; const hh = Math.max(1350, Math.ceil(y2 + 110));
+  if (hh < H) { cOut = document.createElement('canvas'); cOut.width = W; cOut.height = hh; const g2 = cOut.getContext('2d'); g2.drawImage(c, 0, 0, W, y2 + 30, 0, 0, W, y2 + 30); g2.fillStyle = '#151617'; g2.fillRect(0, y2 + 30, W, hh - y2 - 30);
+    g2.fillStyle = '#8a867f'; g2.font = `500 21px ${B}`; g2.textBaseline = 'alphabetic'; g2.fillText('Lifts compare your first logged set to your latest. Late, excused and absent all count against on time.', 56, hh - 28); }
+  const blob = await new Promise(r => cOut.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
   const file = new File([blob], x.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-card-' + todayIso() + '.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved.');
@@ -3117,7 +3125,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=13281a4deb', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=de993f8e91', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
