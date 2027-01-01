@@ -1750,12 +1750,12 @@ function viewLeaders() {
   let h = `<div class="pagehead"><div><h1>Leaders</h1><p>CrossFit standings and lift leaders. Share the image with the team; it shows the top 15.</p></div><div class="right"><div class="ldbtns"><button class="btn" data-act="claudedata">Copy data for Claude</button><button class="btn primary" data-act="shareboard">Share image</button></div></div></div>`;
   h += '<h2 class="sect">CrossFit standings</h2>';
   if (!L.stand.length) h += '<div class="card empty"><h3>No CrossFit scores yet</h3><p class="muted">Standings fill in once times are entered.</p></div>';
-  else { h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>#</th><th>Wrestler</th><th class="num">Points</th><th class="num">CrossFits</th><th class="num">PRs</th></tr></thead><tbody>';
-    L.stand.forEach((x, i) => { if (i === 15) h += '<tr class="ldcut"><td colspan="5">Shared image stops here (top 15)</td></tr>'; h += `<tr class="${x.rank <= 3 ? 'ldtop' : ''}"><td>${x.rank}</td><td><a href="#w-${x.id}">${esc(rosterName(x.id))}</a></td><td class="num"><b>${x.pts}</b></td><td class="num">${x.n}</td><td class="num">${x.prs || ''}</td></tr>`; });
+  else { h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>#</th><th>Wrestler</th><th class="num">Points</th><th class="num">CrossFits</th></tr></thead><tbody>';
+    L.stand.forEach((x, i) => { if (i === 15) h += '<tr class="ldcut"><td colspan="4">Shared image stops here (top 15)</td></tr>'; h += `<tr class="${x.rank <= 3 ? 'ldtop' : ''}"><td>${x.rank}</td><td><a href="#w-${x.id}">${esc(rosterName(x.id))}</a></td><td class="num"><b>${x.pts}</b></td><td class="num">${x.n}</td></tr>`; });
     h += '</tbody></table></div>'; }
   if (L.lastD) { const pts = cfPointsFor(L.lastD); h += `<h2 class="sect">Latest: ${esc(cfName(L.lastD))} · ${esc(short(L.lastD))}</h2><div class="ldpod">` + L.latest.map((r, i) => `<div class="card pad"><span class="ldn">${i + 1}</span><b>${esc(rosterName(r.id))}</b><span class="muted">${esc(r.t)} · ${pts[r.id] ? pts[r.id].pts : 0} pts${pts[r.id] && pts[r.id].pr ? ' (PR)' : ''}</span></div>`).join('') + '</div>'; }
   h += '<h2 class="sect">Lift leaders · pound for pound</h2><div class="ldgrid">' + L.lifts.map(l => `<div class="card pad"><h3>${esc(l.name)}</h3>${l.top.length ? '<ol>' + l.top.map(t => `<li><b>${esc(rosterName(t.id))}</b><span>${liftVal(t)}</span><small class="muted">${esc(liftDetail(t))} · ${esc(short(t.d))}</small></li>`).join('') + '</ol>' : '<p class="muted">No sets with a body weight yet.</p>'}</div>`).join('') +
-    `<div class="card pad"><h3>Most CrossFit PRs</h3>${L.prs.length ? '<ol>' + L.prs.map(x => `<li><b>${esc(rosterName(x.id))}</b><span>${x.prs} PR${x.prs > 1 ? 's' : ''}</span></li>`).join('') + '</ol>' : '<p class="muted">No PRs yet.</p>'}</div></div>`;
+    '</div>';
   h += `<div class="card pad ldhow"><h3>How points work</h3><p>Every CrossFit, full finishers get 100 points for 1st down to 10 for last, spaced evenly. Modified finishers get 9, 8, 7… down to 1, always below the last full finisher. Absent = 0. Ties share. Beat your last full score on the same workout, or finish it full for the first time after doing it modified: +${PR_BONUS}. The standings add up every CrossFit, so showing up matters. Lifts: the heaviest weight he has used this season divided by his body weight that day (weigh-in, else his last one). Chin-ups and dips: added weight divided by body weight. Ties go to more reps.</p></div>`;
   return h;
 }
@@ -1860,7 +1860,7 @@ async function shareCard(id) {
   if (C.att) { const a = C.att; y = cells([[attPct, a.rank ? `On time \u00b7 ${ordn(a.rank)} of ${C.attOf}` : 'On time'], [a.late, 'Late'], [a.ex, 'Excused'], [a.ab, 'Absent']], y, 104) + 50; }
   else { g.fillStyle = MUT; g.font = `500 26px ${B}`; g.fillText('No attendance marked yet.', 56, y + 30); y += 80; }
   y = label('CrossFit', y) + 14;
-  if (C.cf.length) { const sd = C.sd; y = cells([[sd ? sd.pts : 0, sd ? `Points \u00b7 ${ordn(sd.rank)} of ${C.standN}` : 'Points'], [C.cf.length, 'Workouts'], [C.cf.filter(z => z.pr).length, 'PRs'], [C.best ? ordn(C.best.place) : '\u2013', 'Best finish']], y, 104) + 38;
+  if (C.cf.length) { const sd = C.sd; y = cells([[sd ? sd.pts : 0, sd ? `Points \u00b7 ${ordn(sd.rank)} of ${C.standN}` : 'Points'], [C.cf.length, 'Workouts'], [C.best ? ordn(C.best.place) : '\u2013', 'Best finish']], y, 104) + 38;
     const l = C.cf[C.cf.length - 1]; g.fillStyle = MUT; g.font = `500 24px ${B}`; g.fillText(fit(`Latest: ${cfName(l.d)} \u00b7 ${short(l.d)} \u00b7 ${l.score || ''} \u00b7 ` + (l.mod ? 'modified' : `${ordn(l.place)} of ${l.n}`), W - 112, g.font), 56, y); y += 52; }
   else { g.fillStyle = MUT; g.font = `500 26px ${B}`; g.fillText('No CrossFit scores yet.', 56, y + 30); y += 80; }
   y = label('Lifting \u00b7 best set', y) + 10;
@@ -1904,7 +1904,7 @@ async function shareBoard() {
       g.fillStyle = '#d9d5ce'; g.fillText(fit(rosterName(r.id), cw - 36, `600 25px ${B}`), x0 + 18, y + 78); });
     y += 140; }
   label('Lift leaders · weight lifted ÷ body weight', y); y += 36;
-  const cards = L.lifts.map(l => ({ title: l.name, rows: l.top.map(t => [rosterName(t.id), t.ratio > 0 ? t.ratio.toFixed(2) + '×' : 'BW × ' + t.r, t.ratio + '|' + t.r, liftDetail(t, true)]) })).concat([{ title: 'Most CrossFit PRs', rows: L.prs.map(x => [rosterName(x.id), String(x.prs)]) }]);
+  const cards = L.lifts.map(l => ({ title: l.name, rows: l.top.map(t => [rosterName(t.id), t.ratio > 0 ? t.ratio.toFixed(2) + '×' : 'BW × ' + t.r, t.ratio + '|' + t.r, liftDetail(t, true)]) }));
   const cw2 = (W - 112 - 24) / 2, chh = Math.min(266, Math.floor((H - 64 - y - 2 * 16) / 3));
   cards.forEach((cd, i) => { const x0 = 56 + (i % 2) * (cw2 + 24), y0 = y + Math.floor(i / 2) * (chh + 16);
     g.fillStyle = '#222427'; g.fillRect(x0, y0, cw2, chh); g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(cd.title.toUpperCase(), x0 + 20, y0 + 40);
@@ -3040,7 +3040,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=809b30733e', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=b14325c221', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
