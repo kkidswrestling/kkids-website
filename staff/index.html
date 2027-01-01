@@ -1950,7 +1950,7 @@ async function shareCard2(id) {
   g.fillStyle = T.bg; g.fillRect(0, 0, W, H); if (T.head) { g.fillStyle = T.head; g.fillRect(0, 0, W, 196); if (T.headLine) { g.fillStyle = T.headLine; g.fillRect(0, 190, W, 6); } } else { g.fillStyle = OR; g.fillRect(0, 0, W, 10); } if (T.tile && logo) { g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect ? g.roundRect(48, 38, 128, 128, 18) : g.rect(48, 38, 128, 128); g.fill(); }
   if (logo) g.drawImage(logo, 56, 44, 112, 112);
   g.textBaseline = 'alphabetic'; line(x.name.toUpperCase(), 110, `800 66px ${D}`, T.name, 190, W - 246);
-  line([x.wt ? x.wt + ' lbs' : '', x.level || '', 'Season check-in \u00b7 ' + short(todayIso())].filter(Boolean).join(' \u00b7 '), 150, `500 28px ${B}`, T.sub, 192, W - 248);
+  { g.font = `800 32px ${D}`; const lab = 'SEASON SNAPSHOT'; g.fillStyle = T.headLine || OR; g.fillText(lab, 192, 152); const lw = g.measureText(lab).width + 14; line([x.wt ? x.wt + ' lbs' : '', x.level || '', short(todayIso())].filter(Boolean).join(' \u00b7 '), 150, `500 28px ${B}`, T.sub, 192 + lw, W - 248 - lw); }
   let y = 198;
   const sect = (title, verdict, col) => { y += EXTRA * .4; g.fillStyle = T.line; g.fillRect(40, y, W - 80, 4); y += 44 + EXTRA * .6; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(title.toUpperCase(), 56, y); y += 50; line(verdict, y, `800 46px ${D}`, col); y += 44; };
   const t = C.t;
@@ -3185,7 +3185,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=0249335277', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=f823058db2', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
