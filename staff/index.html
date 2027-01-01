@@ -549,6 +549,16 @@ body.olon .toast { bottom: 84px; z-index: 61; }
 .ldgrid ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .ldgrid li span { display: block; font-weight: 700; color: var(--accent); }
 .ldgrid li small { display: block; }
+.wfl h3 { margin: 0 0 8px; }
+.wfl ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.wfl li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px; background: #fdecec; }
+.wfl li .bad { color: var(--bad); font-weight: 700; }
+.wfl li .x { margin-left: auto; border: 0; background: none; font-size: 22px; line-height: 1; color: #9a958c; cursor: pointer; }
+.wfadd { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
+.wfadd input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.wfl .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wfl .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+@media (max-width: 520px) { .wfadd { grid-template-columns: 1fr auto; } .wfadd input[type=date] { grid-column: 1 / -1; } }
 .ldbtns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .ldhow { margin-top: 16px; } .ldhow p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 @media (max-width: 760px) { .ldgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1670,7 +1680,7 @@ function applyClaudeRoster() {
     }
     const [id, r] = hit; if ((r.claudeDone || []).includes(c.key) || claudeRosterBusy.has(c.key)) continue;
     claudeRosterBusy.add(c.key);
-    const rec = Object.assign({}, r, c.set || {}, { claudeDone: (r.claudeDone || []).concat(c.key) });
+    const rec = Object.assign({}, r, c.set || {}, { claudeDone: (r.claudeDone || []).concat(c.key) }); for (const [k, arr] of Object.entries(c.add || {})) rec[k] = (r[k] || []).filter(o => !arr.some(a => a.id === o.id)).concat(arr);
     st.roster[id] = rec; write('roster/' + id, rec).then(() => toast(c.toast || 'Roster updated'));
   }
 }
@@ -1790,6 +1800,82 @@ async function shareAtt() {
   const file = new File([blob], 'attendance-' + todayIso() + '.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Attendance' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Image saved. Post it in the team chat.');
+}
+const WF_CHIPS = ['Missed descent plan', 'Weighed in right on weight', 'Over at weigh-in', 'Didn\u2019t make weight'];
+function wflagsHtml(id, x) {
+  const fl = (x.wflags || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
+  let h = '<div class="card pad wfl"><h3>Weight issues</h3>';
+  h += fl.length ? '<ul>' + fl.map(f => `<li><b>${esc(short(f.d))}</b>${evTitle(f.d) ? `<span class="muted">${esc(evTitle(f.d))}</span>` : ''}<span class="bad">${esc(f.t)}</span>${canEdit ? `<button class="x" data-act="wfdel" data-id="${id}" data-fid="${esc(f.id)}" aria-label="Remove">×</button>` : ''}</li>`).join('') + '</ul>' : '<p class="muted">None logged. These show in red on his card.</p>';
+  if (canEdit) h += `<div class="wfadd"><input type="date" id="wf-date" value="${todayIso()}"><input id="wf-text" placeholder="What happened" autocomplete="off"><button class="btn" data-act="wfadd" data-id="${id}">Add</button></div><div class="chips">${WF_CHIPS.map(c => `<button class="chip" data-act="wfchip" data-t="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  return h + '</div>';
+}
+function ordn(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function cardData(id) {
+  const x = st.roster[id] || {}; const bouts = allBouts().filter(b => b.w === id); const t = tally(bouts);
+  let jw = 0, jl = 0; for (const [k, m] of Object.entries(st.matches || {})) { if (!k.startsWith('elims-') || !m || !m.em) continue; for (const b of Object.values(m.em)) if (b.dual && b.jv && b.r === id && b.res) { if (b.res.w === 'r') jw++; else jl++; } }
+  const cls = parseFloat(x.wt); const wis = Object.values(st.weighins || {}).filter(w => w.id === id && w.w !== '' && w.w !== undefined && w.d <= todayIso()).sort((a, b) => a.d < b.d ? -1 : 1);
+  const over = cls ? wis.filter(w => +w.w > cls * (1 + flagPct(w.d) / 100)).length : 0;
+  const flags = (x.wflags || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
+  const A = attData(); let att = A.rows.find(r => r.id === id); const attOf = A.rows.length;
+  if (!att) { let here = 0, late = 0, ab = 0, ex = 0; A.days.forEach(d => { const m = (st.attendance[d].marks || {})[id]; if (m === 'P') here++; else if (m === 'L') late++; else if (m === 'A') ab++; else if (m === 'E') ex++; }); const tot = here + late + ab + ex; att = tot ? { here, late, ab, ex, tot, pct: here / tot, rank: null } : null; }
+  const L = leaderData(); const sd = L.stand.find(z => z.id === id) || null; const cf = [];
+  for (const d of L.ds) { const P = cfPointsFor(d); const v = P[id]; if (!v) continue; const n = Object.values(P).filter(z => z.mod === v.mod).length; cf.push({ d, place: v.place, n, mod: v.mod, pr: v.pr > 0, score: ((st.cf[d] || {}).times || {})[id] }); }
+  const full = cf.filter(c => !c.mod); const best = full.length ? full.reduce((a, b) => b.place < a.place ? b : a) : null;
+  const lifts = LIFTS.map(([k, name]) => { const log = (st.lifts[id] || {}).log || {}; let top = null;
+    for (const [d, day] of Object.entries(log)) { const v = day[k]; if (!v) continue; const reps = parseFloat(v.r); if (!(reps > 0)) continue;
+      const bw = weightOf(d, id) || +((lastWeight(id, d) || {}).w || 0) || cls || 0; const add = parseFloat(v.w) || 0; const bwLift = k === 'chin' || k === 'dip'; if (!bwLift && !(add > 0)) continue;
+      const ratio = bw ? add / bw : 0; if (!top || ratio > top.ratio || (ratio === top.ratio && (add > top.add || reps > +top.r))) top = { ratio, add, r: v.r, bwLift, bw }; }
+    return { name, top }; });
+  return { x, t, jw, jl, cls, wis, over, flags, att, attOf, sd, standN: L.stand.length, cf, best, lifts };
+}
+async function shareCard(id) {
+  const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
+  const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['800 60px "Barlow Condensed"', '700 30px Barlow', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
+  const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif', OR = '#e2570f', RED = '#e5484d', GRN = '#3fb27f', MUT = '#a9a59e';
+  const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  g.fillStyle = '#151617'; g.fillRect(0, 0, W, H); g.fillStyle = OR; g.fillRect(0, 0, W, 10);
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/img/logo-192.png'; });
+  if (logo) g.drawImage(logo, 56, 46, 118, 118);
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.fillText(fit(x.name.toUpperCase(), W - 260, `800 68px ${D}`), 198, 112);
+  g.fillStyle = '#b9b5ae'; g.font = `500 28px ${B}`; g.fillText([x.grade ? 'Grade ' + x.grade : '', x.wt ? x.wt + ' lbs' : '', x.level || '', '2026\u201327 season card', short(todayIso())].filter(Boolean).join(' \u00b7 '), 200, 156);
+  const label = (txt, y) => { g.fillStyle = OR; g.font = `800 34px ${D}`; g.fillText(txt.toUpperCase(), 56, y); g.fillStyle = '#34363a'; g.fillRect(56, y + 12, W - 112, 2); return y + 30; };
+  const cells = (list, y, h) => { const n = list.length, cw = (W - 112 - (n - 1) * 16) / n; list.forEach(([v, l, col], i) => { const x0 = 56 + i * (cw + 16); g.fillStyle = '#222427'; g.fillRect(x0, y, cw, h); g.textAlign = 'center'; g.fillStyle = col || '#fff'; g.font = `800 ${h > 120 ? 64 : 46}px ${D}`; g.fillText(fit(String(v), cw - 20, g.font), x0 + cw / 2, y + h * (h > 120 ? .56 : .52)); g.fillStyle = '#d9d5ce'; g.font = `600 ${h > 120 ? 24 : 21}px ${B}`; g.fillText(fit(l, cw - 16, g.font), x0 + cw / 2, y + h - (h > 120 ? 26 : 18)); g.textAlign = 'left'; }); return y + h; };
+  const t = C.t; const attPct = C.att ? Math.round(C.att.pct * 100) + '%' : '\u2013';
+  let y = cells([[`${t.W}-${t.L}`, 'Varsity record'], [t.falls, 'Pins'], [t.bonus, 'Bonus wins'], [attPct, 'On time']], 196, 150) + 52;
+  y = label('Matches', y) + 14;
+  y = cells([[`${t.tdF}-${t.tdA}`, 'Takedowns'], [`${t.escF}-${t.escA}`, 'Escapes'], [`${t.revF}-${t.revA}`, 'Reversals'], [`${t.nfF}-${t.nfA}`, 'Near falls']], y, 104) + 38;
+  g.fillStyle = MUT; g.font = `500 24px ${B}`; g.fillText(`${t.n} varsity match${t.n === 1 ? '' : 'es'}` + (C.jw + C.jl ? ` \u00b7 JV ${C.jw}-${C.jl}` : '') + ' \u00b7 for-against', 56, y); y += 52;
+  y = label('Weight', y) + 14;
+  const lw = C.wis[C.wis.length - 1];
+  y = cells([[x.wt || '\u2013', 'Class'], [x.certWt || '\u2013', 'Certified'], [x.minWt || '\u2013', 'Lowest allowed'], [lw ? lw.w : '\u2013', lw ? 'Last weigh-in ' + short(lw.d).replace(/^\w+ /, '') : 'Last weigh-in']], y, 104) + 38;
+  g.fillStyle = MUT; g.font = `500 24px ${B}`; g.fillText(`${C.wis.length} weigh-in${C.wis.length === 1 ? '' : 's'} logged` + (C.cls ? ` \u00b7 ${C.over} over the practice limit` : ''), 56, y); y += 24;
+  const fl = C.flags.slice(-5);
+  if (fl.length) { const bh = 62 + fl.length * 46; g.fillStyle = 'rgba(229,72,77,.14)'; g.fillRect(56, y, W - 112, bh); g.fillStyle = RED; g.fillRect(56, y, 8, bh);
+    g.font = `800 30px ${D}`; g.fillText(`WEIGHT ISSUES (${C.flags.length})`, 84, y + 42);
+    fl.forEach((f, i) => { const ry = y + 86 + i * 46; g.fillStyle = '#fff'; g.font = `700 26px ${B}`; g.fillText(short(f.d), 84, ry); g.fillStyle = '#ffb3b5'; g.font = `600 26px ${B}`; const ev = evTitle(f.d); g.fillText(fit(f.t + (ev ? ' \u00b7 ' + ev : ''), W - 112 - 230, g.font), 250, ry); });
+    y += bh + 50; }
+  else { g.fillStyle = 'rgba(63,178,127,.14)'; g.fillRect(56, y, W - 112, 64); g.fillStyle = GRN; g.fillRect(56, y, 8, 64); g.font = `700 27px ${B}`; g.fillText('No weight issues logged', 84, y + 42); y += 64 + 50; }
+  y = label('Attendance', y) + 14;
+  if (C.att) { const a = C.att; y = cells([[attPct, a.rank ? `On time \u00b7 ${ordn(a.rank)} of ${C.attOf}` : 'On time'], [a.late, 'Late'], [a.ex, 'Excused'], [a.ab, 'Absent']], y, 104) + 50; }
+  else { g.fillStyle = MUT; g.font = `500 26px ${B}`; g.fillText('No attendance marked yet.', 56, y + 30); y += 80; }
+  y = label('CrossFit', y) + 14;
+  if (C.cf.length) { const sd = C.sd; y = cells([[sd ? sd.pts : 0, sd ? `Points \u00b7 ${ordn(sd.rank)} of ${C.standN}` : 'Points'], [C.cf.length, 'Workouts'], [C.cf.filter(z => z.pr).length, 'PRs'], [C.best ? ordn(C.best.place) : '\u2013', 'Best finish']], y, 104) + 38;
+    const l = C.cf[C.cf.length - 1]; g.fillStyle = MUT; g.font = `500 24px ${B}`; g.fillText(fit(`Latest: ${cfName(l.d)} \u00b7 ${short(l.d)} \u00b7 ${l.score || ''} \u00b7 ` + (l.mod ? 'modified' : `${ordn(l.place)} of ${l.n}`), W - 112, g.font), 56, y); y += 52; }
+  else { g.fillStyle = MUT; g.font = `500 26px ${B}`; g.fillText('No CrossFit scores yet.', 56, y + 30); y += 80; }
+  y = label('Lifting \u00b7 best set', y) + 10;
+  const rh = Math.min(50, Math.floor((H - 70 - y) / C.lifts.length));
+  C.lifts.forEach((l, i) => { const ry = y + i * rh + rh * .68; g.fillStyle = '#fff'; g.font = `600 27px ${B}`; g.fillText(l.name, 56, ry);
+    const tp = l.top; g.textAlign = 'right';
+    if (!tp) { g.fillStyle = MUT; g.font = `500 25px ${B}`; g.fillText('\u2013', W - 56, ry); }
+    else { g.fillStyle = '#fff'; g.font = `800 32px ${D}`; g.fillText(tp.bwLift ? (tp.add > 0 ? `+${tp.add} lbs \u00d7 ${tp.r}` : `Body weight \u00d7 ${tp.r}`) : `${tp.add} lbs \u00d7 ${tp.r}`, W - 240, ry);
+      g.fillStyle = OR; g.fillText(tp.ratio > 0 ? tp.ratio.toFixed(2) + '\u00d7 BW' : '', W - 56, ry); }
+    g.textAlign = 'left'; });
+  g.fillStyle = '#8a867f'; g.font = `500 21px ${B}`; g.fillText('Attendance counts on time only. Lifts: heaviest set \u00f7 that day\u2019s body weight.', 56, H - 28);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
+  const file = new File([blob], x.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-card-' + todayIso() + '.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved.');
 }
 async function shareBoard() {
   const L = leaderData(); const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -2057,12 +2143,12 @@ async function copyPlan(s) {
 function viewWrestler(id) {
   const x = st.roster[id]; if (!x) return '<div class="card empty"><h3>Wrestler not found</h3><a href="#roster">Back to roster</a></div>';
   const rec = st.lifts[id] || {}; const log = rec.log || {};
-  let h = `<div class="daynav"><a class="btn ghost" href="#roster">← Roster</a></div><div class="pagehead"><div><h1>${esc(x.name)}</h1><p>${esc([x.wt, x.level, x.grade ? 'Grade ' + x.grade : ''].filter(Boolean).join(' · '))}</p></div></div>`;
+  let h = `<div class="daynav" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><a class="btn ghost" href="#roster">← Roster</a><button class="btn primary" data-act="wcard" data-id="${id}">Share card</button></div><div class="pagehead"><div><h1>${esc(x.name)}</h1><p>${esc([x.wt, x.level, x.grade ? 'Grade ' + x.grade : ''].filter(Boolean).join(' · '))}</p></div></div>`;
   const bouts = allBouts().filter(b => b.w === id);
   const t = tally(bouts);
   h += `<div class="tally" style="margin-bottom:10px"><div><b>${t.W}-${t.L}</b>record</div><div><b>${t.bonus}</b>bonus wins</div><div><b>${t.falls}</b>pins</div><div><b>${t.tdF}-${t.tdA}</b>takedowns</div><div><b>${t.escF}-${t.escA}</b>escapes</div><div><b>${t.nfF}-${t.nfA}</b>near falls</div></div>`;
   h += `<div class="card pad wgrid">${canEdit ? `<label>Name<input data-wf="name" data-id="${id}" value="${esc(x.name || '')}" autocomplete="off"></label><label>Grade<input data-wf="grade" data-id="${id}" value="${esc(x.grade || '')}" inputmode="numeric" placeholder="9-12"></label><label>Level<select data-wf="level" data-id="${id}">${['', 'Varsity', 'JV'].map(v => `<option value="${v}" ${(x.level || '') === v ? 'selected' : ''}>${v || 'Not set'}</option>`).join('')}</select></label>` : ''}<label>Class<input data-wf="wt" data-id="${id}" value="${esc(x.wt || '')}" inputmode="numeric" ${canEdit ? '' : 'disabled'}></label><label>Certified<input data-wf="certWt" data-id="${id}" value="${esc(x.certWt || '')}" inputmode="decimal" placeholder="PIAA cert" ${canEdit ? '' : 'disabled'}></label><label>Lowest allowed<input data-wf="minWt" data-id="${id}" value="${esc(x.minWt || '')}" inputmode="decimal" placeholder="PIAA cert" ${canEdit ? '' : 'disabled'}></label><label class="wide">Coach notes<textarea data-wf="notes" data-id="${id}" rows="3" placeholder="What he needs, what's working, goals" ${canEdit ? '' : 'disabled'}>${esc(x.notes || '')}</textarea></label></div>`;
-  h += '<h2 class="sect">Weight</h2>' + weightChart(id, x);
+  h += '<h2 class="sect">Weight</h2>' + weightChart(id, x) + wflagsHtml(id, x);
   h += '<h2 class="sect">Matches</h2>';
   if (!bouts.length) h += '<p class="muted">No matches entered yet.</p>';
   else h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Date</th><th>Event</th><th>Opponent</th><th>Result</th><th>TD</th><th>Esc</th><th>NF</th></tr></thead><tbody>' + bouts.sort((a, b) => a.date < b.date ? -1 : 1).map(b => `<tr><td>${esc(short(b.date))}</td><td><a href="#m-${b.ev}">${esc(b.evTitle)}</a></td><td>${esc([b.opp, b.oppSchool].filter(Boolean).join(', '))}</td><td><span class="res ${b.res}">${b.res}</span> ${esc(b.how || '')} ${esc(b.score || '')}</td><td class="num">${b.tdF || 0}-${b.tdA || 0}</td><td class="num">${b.escF || 0}-${b.escA || 0}</td><td class="num">${b.nfF || 0}-${b.nfA || 0}</td></tr>`).join('') + '</tbody></table></div>';
@@ -2850,6 +2936,11 @@ document.addEventListener('click', async e => {
   if (act === 'attnoteclear') { attNoteOpen = null; await saveAttNote(t.dataset.id, ''); render(); return; }
   if (act === 'shareboard') { await shareBoard(); return; }
   if (act === 'shareatt') { await shareAtt(); return; }
+  if (act === 'wcard') { await shareCard(t.dataset.id); return; }
+  if (act === 'wfchip') { const i = $('#wf-text'); if (i) { i.value = t.dataset.t; i.focus(); } return; }
+  if (act === 'wfadd') { const id = t.dataset.id, d = ($('#wf-date') || {}).value, txt = (($('#wf-text') || {}).value || '').trim(); if (!d || !txt) { toast('Pick a date and say what happened'); return; }
+    const rec = Object.assign({}, st.roster[id]); rec.wflags = (rec.wflags || []).concat({ id: 'f' + Date.now().toString(36), d, t: txt }); st.roster[id] = rec; await write('roster/' + id, rec); render(); toast('Weight issue logged'); return; }
+  if (act === 'wfdel') { const id = t.dataset.id; if (!confirm('Remove this weight issue?')) return; const rec = Object.assign({}, st.roster[id]); rec.wflags = (rec.wflags || []).filter(f => f.id !== t.dataset.fid); st.roster[id] = rec; await write('roster/' + id, rec); render(); toast('Removed'); return; }
   if (act === 'claudedata') { await copyText(claudeData(), 'Copied. Paste it into your Claude chat.'); return; }
   if (act === 'oladd') { const ol = document.querySelector('[data-ol="' + t.dataset.k + '"]'); if (ol) { const rows = ol.querySelectorAll('.olr'); const last = rows[rows.length - 1]; const ta = last && last.querySelector('.olt'); if (ta && !ta.value.trim()) { ta.focus(); return; } const r = olMake(0, ''); ol.appendChild(r); olFit(r); r.querySelector('.olt').focus(); } return; }
   if (act === 'cadd' || act === 'cskip') { await claudeAdd(s, t.dataset.id, act === 'cadd'); return; }
@@ -2949,7 +3040,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=93ebdd9876', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=809b30733e', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
