@@ -1239,12 +1239,12 @@ function viewAttendance() {
   h += `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="sect">Season so far</h2>${held.length ? '<button class="btn primary" data-act="shareatt">Share image</button>' : ''}</div>`;
   if (!held.length) h += '<p class="muted">Totals show up here after the first practice is marked.</p>';
   else {
-    h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Wrestler</th><th>On time</th><th>Late</th><th>Excused</th><th>Absent</th><th>No mark</th><th style="width:26%">Rate</th><th>Last missed</th></tr></thead><tbody>';
+    h += '<div class="card tablewrap"><table class="grid"><thead><tr><th>Wrestler</th><th>On time</th><th>Late</th><th>Excused</th><th>Absent</th><th style="width:30%">Rate</th><th>Last missed</th></tr></thead><tbody>';
     for (const x of r) {
       let here = 0, lt = 0, ab = 0, ex = 0, last = '';
       held.forEach(d => { const m = (st.attendance[d].marks || {})[x.id]; if (m === 'P') here++; else if (m === 'L') { lt++; last = d; } else if (m === 'A') { ab++; last = d; } else if (m === 'E') { ex++; last = d; } });
-      const tot = held.length, nm = tot - here - lt - ab - ex; const pct = tot ? Math.round(here / tot * 100) : 0;
-      h += `<tr><td><a href="#w-${x.id}">${esc(x.name)}</a></td><td class="num">${here}</td><td class="num">${lt}</td><td class="num">${ex}</td><td class="num">${ab}</td><td class="num">${nm ? `<b style="color:var(--or,#d9520c)">${nm}</b>` : 0}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="num">${tot ? pct + '%' : '–'}</span></div></td><td>${last ? esc(short(last)) : '–'}</td></tr>`;
+      const tot = held.length; here = tot - lt - ab - ex; const pct = tot ? Math.round(here / tot * 100) : 0;
+      h += `<tr><td><a href="#w-${x.id}">${esc(x.name)}</a></td><td class="num">${here}</td><td class="num">${lt}</td><td class="num">${ex}</td><td class="num">${ab}</td><td><div class="row"><div class="bar" style="flex:1"><i style="width:${pct}%"></i></div><span class="num">${tot ? pct + '%' : '–'}</span></div></td><td>${last ? esc(short(last)) : '–'}</td></tr>`;
     }
     h += '</tbody></table></div>';
   }
@@ -1765,7 +1765,7 @@ function attData() {
   const t = todayIso(); const days = Object.keys(st.attendance || {}).filter(d => d <= t && st.attendance[d] && Object.keys(st.attendance[d].marks || {}).length).sort();
   const rows = roster().filter(x => !ATT_SKIP.some(rx => rx.test(x.name))).map(x => { let here = 0, late = 0, ab = 0, ex = 0;
     days.forEach(d => { const m = (st.attendance[d].marks || {})[x.id]; if (m === 'P') here++; else if (m === 'L') late++; else if (m === 'A') ab++; else if (m === 'E') ex++; });
-    const tot = days.length, nm = tot - here - late - ab - ex; return { id: x.id, name: x.name, here, late, ab, ex, nm, tot, pct: tot ? here / tot : null }; }).filter(r => r.tot > 0);
+    const tot = days.length, nm = 0; here = tot - late - ab - ex; return { id: x.id, name: x.name, here, late, ab, ex, nm, tot, pct: tot ? here / tot : null }; }).filter(r => r.tot > 0);
   rows.sort((a, b) => b.pct - a.pct || (a.ab + a.nm) - (b.ab + b.nm) || a.ex - b.ex || a.late - b.late || a.name.localeCompare(b.name));
   const rk = r => Math.round(r.pct * 1000); rows.forEach((r, i) => { r.rank = i && rk(rows[i - 1]) === rk(r) ? rows[i - 1].rank : i + 1; });
   const H = rows.reduce((s, r) => s + r.here, 0), T = rows.reduce((s, r) => s + r.tot, 0);
@@ -1788,7 +1788,7 @@ async function shareAtt() {
     const bh = Math.max(10, Math.round(rowH * 0.3)); g.fillStyle = T.track; g.fillRect(barX, mid - bh / 2, barW, bh); g.fillStyle = full ? OR : T.bar; g.fillRect(barX, mid - bh / 2, Math.round(barW * r.pct), bh);
     g.fillStyle = T.hi; g.font = `800 ${fs + 4}px ${D}`; g.textAlign = 'right'; g.fillText(Math.round(r.pct * 100) + '%', barX + barW + 100, mid);
     g.fillStyle = T.mut; const det = `${r.here} of ${r.tot}` + [[r.late, 'late'], [r.ex, 'exc'], [r.ab, 'abs'], [r.nm, 'no mark']].filter(z => z[0]).map(z => ` \u00b7 ${z[0]} ${z[1]}`).join(''); let dfs = fs - 4; g.font = `500 ${dfs}px ${B}`; while (dfs > 13 && g.measureText(det).width > W - 60 - (barX + barW + 100) - 18) { dfs--; g.font = `500 ${dfs}px ${B}`; } g.fillText(det, W - 60, mid); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
-  g.fillStyle = T.foot; g.font = `500 22px ${B}`; g.fillText('Out of every practice. Only on time counts; late, excused, absent and no mark count against.', 56, H - 30);
+  g.fillStyle = T.foot; g.font = `500 22px ${B}`; g.fillText('Out of every practice. Only on time counts. Late, excused and absent all count against.', 56, H - 30);
   await shareOut(c, 'attendance', 'Attendance');
 }
 const WF_CHIPS = ['Missed descent plan', 'Weighed in right on weight', 'Over at weigh-in', 'Didn\u2019t make weight'];
@@ -1807,7 +1807,7 @@ function cardData(id) {
   const over = cls ? wis.filter(w => +w.w > cls * (1 + flagPct(w.d) / 100)).length : 0;
   const flags = (x.wflags || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
   const A = attData(); let att = A.rows.find(r => r.id === id); const attOf = A.rows.length;
-  if (!att) { let here = 0, late = 0, ab = 0, ex = 0; A.days.forEach(d => { const m = (st.attendance[d].marks || {})[id]; if (m === 'P') here++; else if (m === 'L') late++; else if (m === 'A') ab++; else if (m === 'E') ex++; }); const tot = A.days.length; att = here + late + ab + ex ? { here, late, ab, ex, nm: tot - here - late - ab - ex, tot, pct: here / tot, rank: null } : null; }
+  if (!att) { let here = 0, late = 0, ab = 0, ex = 0; A.days.forEach(d => { const m = (st.attendance[d].marks || {})[id]; if (m === 'P') here++; else if (m === 'L') late++; else if (m === 'A') ab++; else if (m === 'E') ex++; }); const tot = A.days.length; here = tot - late - ab - ex; att = tot ? { here, late, ab, ex, nm: 0, tot, pct: here / tot, rank: null } : null; }
   const L = leaderData(); const sd = L.stand.find(z => z.id === id) || null; const cf = [];
   for (const d of L.ds) { const P = cfPointsFor(d); const v = P[id]; if (!v) continue; const n = Object.values(P).filter(z => z.mod === v.mod).length; cf.push({ d, place: v.place, n, mod: v.mod, pr: v.pr > 0, score: ((st.cf[d] || {}).times || {})[id] }); }
   const full = cf.filter(c => !c.mod); const best = full.length ? full.reduce((a, b) => b.place < a.place ? b : a) : null;
@@ -3185,7 +3185,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=5162ce9eb3', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=e0882fab67', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
