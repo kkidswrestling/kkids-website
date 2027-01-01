@@ -1877,6 +1877,18 @@ async function shareCard(id) {
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved.');
 }
+function liftTrend2(id) {
+  const log = (st.lifts[id] || {}).log || {}; const day = d => Math.round(Date.parse(d + 'T12:00:00') / 864e5);
+  const better = (a, b) => !b || a.w > b.w || (a.w === b.w && a.r > b.r);
+  return LIFTS.map(([k, name]) => { const bwLift = k === 'chin' || k === 'dip';
+    const ent = Object.keys(log).sort().map(d => { const v = log[d][k]; if (!v) return null; const r = parseFloat(v.r); if (!(r > 0)) return null; const w = parseFloat(v.w) || 0; if (!bwLift && !(w > 0)) return null; return { d, w, r, n: day(d) }; }).filter(Boolean);
+    if (!ent.length) return { name, bwLift, n: 0 };
+    let best = null; ent.forEach(e => { if (better(e, best)) best = e; });
+    const f0 = ent[0].n, l0 = ent[ent.length - 1].n; let early = null, late = null, dir = 0, chg = '';
+    if (l0 - f0 >= 27) { ent.filter(e => e.n <= f0 + 13).forEach(e => { if (better(e, early)) early = e; }); ent.filter(e => e.n >= l0 - 13).forEach(e => { if (better(e, late)) late = e; });
+      if (late.w !== early.w) { dir = Math.sign(late.w - early.w); chg = (late.w > early.w ? '+' : '\u2212') + Math.abs(late.w - early.w) + ' lbs'; } else if (late.r !== early.r) { dir = Math.sign(late.r - early.r); chg = (late.r > early.r ? '+' : '\u2212') + Math.abs(late.r - early.r) + ' reps'; } else chg = 'same'; }
+    return { name, bwLift, n: ent.length, best, early, late, dir, chg }; });
+}
 function liftTrend(id) {
   const log = (st.lifts[id] || {}).log || {};
   return LIFTS.map(([k, name]) => { const bwLift = k === 'chin' || k === 'dip';
@@ -1925,23 +1937,24 @@ async function shareCard2(id) {
   if (C.cf.length) { line(`${C.cf.length} CrossFit${C.cf.length > 1 ? 's' : ''} \u00b7 ${C.sd ? C.sd.pts : 0} points, ${C.sd ? ordn(C.sd.rank) + ' of ' + C.standN : ''} on the team` + (C.best ? ` \u00b7 best finish ${ordn(C.best.place)}` : ''), y, `500 27px ${B}`, TXT); y += 38;
     line('Recent: ' + C.cf.slice(-4).map(z => `${short(z.d).replace(/^\w+ /, '')} ${z.mod ? 'modified' : ordn(z.place) + ' of ' + z.n}`).join(' \u00b7 '), y, `500 25px ${B}`, MUT); y += 24; }
   // LIFTING
-  const LT = liftTrend(id); const cmp = LT.filter(l => l.n > 1), up = cmp.filter(l => l.dir > 0).length;
-  const lv = !LT.some(l => l.n) ? ['No lifts logged yet', MUT] : !cmp.length ? ['First lifts logged: next time shows your progress', MUT] : [`Stronger in ${up} of ${cmp.length} lift${cmp.length > 1 ? 's' : ''}`, up === cmp.length ? GRN : up >= cmp.length / 2 ? AMB : RED];
+  const LT = liftTrend2(id); const cmp = LT.filter(l => l.early), up = cmp.filter(l => l.dir > 0).length;
+  const lv = !LT.some(l => l.n) ? ['No lifts logged yet', MUT] : !cmp.length ? ['Season bests below. Your trend shows after about 4 weeks of lifting.', MUT] : [`Stronger in ${up} of ${cmp.length} lift${cmp.length > 1 ? 's' : ''}`, up === cmp.length ? GRN : up >= cmp.length / 2 ? AMB : RED];
   sect('Strength', lv[0], lv[1]);
   const sv = e => e.w > 0 ? `${e.w} lbs \u00d7 ${e.r}` : `${e.r} reps`;
-  const showL = LT.some(l => l.n); const rh = showL ? Math.min(54, Math.floor((H - 74 - y) / LT.length)) : 0;
-  if (showL) LT.forEach((l, i) => { const ry = y + 8 + i * rh + rh * .6; g.fillStyle = '#fff'; g.font = `600 27px ${B}`; g.fillText(l.name, 56, ry);
-    if (!l.n) { g.fillStyle = MUT; g.font = `500 25px ${B}`; g.fillText('not logged', 330, ry); return; }
-    g.fillStyle = TXT; g.font = `500 26px ${B}`; g.fillText(l.n > 1 ? `${sv(l.a)}  \u2192  ${sv(l.b)}` : `${sv(l.b)} (first time)`, 330, ry);
-    if (l.n > 1) { g.textAlign = 'right'; g.fillStyle = l.dir > 0 ? GRN : l.dir < 0 ? RED : MUT; g.font = `800 30px ${D}`; g.fillText((l.dir > 0 ? '\u25b2 ' : l.dir < 0 ? '\u25bc ' : '') + l.chg, W - 56, ry); g.textAlign = 'left'; } });
+  const showL = LT.some(l => l.n); const rh = showL ? Math.min(84, Math.floor((H - 74 - y) / LT.length)) : 0;
+  if (showL) LT.forEach((l, i) => { const ry = y + 14 + i * rh + 30; g.fillStyle = '#fff'; g.font = `700 28px ${B}`; g.fillText(l.name, 56, ry);
+    if (!l.n) { g.fillStyle = MUT; g.font = `500 25px ${B}`; g.fillText('not logged yet', 330, ry); return; }
+    line(`Season best ${sv(l.best)} (${short(l.best.d).replace(/^\w+ /, '')})`, ry, `600 26px ${B}`, TXT, 330, W - 330 - 230);
+    if (l.early) { g.textAlign = 'right'; g.fillStyle = l.dir > 0 ? GRN : l.dir < 0 ? RED : MUT; g.font = `800 30px ${D}`; g.fillText((l.dir > 0 ? '\u25b2 ' : l.dir < 0 ? '\u25bc ' : '') + l.chg, W - 56, ry); g.textAlign = 'left'; }
+    line(l.early ? `First 2 weeks ${sv(l.early)} \u2192 last 2 weeks ${sv(l.late)} \u00b7 ${l.n} sessions` : `${l.n} session${l.n > 1 ? 's' : ''} logged`, ry + 32, `500 23px ${B}`, MUT, 56); });
   y += showL ? LT.length * rh + 8 : 0;
-  g.fillStyle = '#8a867f'; g.font = `500 21px ${B}`; g.fillText('Lifts compare your first logged set to your latest. Late, excused and absent all count against on time.', 56, H - 28);
+  g.fillStyle = '#8a867f'; g.font = `500 21px ${B}`; g.fillText('Lifts: your best set in your first 2 weeks of lifting vs your last 2 weeks. Everything is this season.', 56, H - 28);
   return y;
   };
   const endY = paint(0); const y2 = paint(Math.max(0, Math.min(70, (H - 90 - endY) / 5)));
   let cOut = c; const hh = Math.max(1350, Math.ceil(y2 + 110));
   if (hh < H) { cOut = document.createElement('canvas'); cOut.width = W; cOut.height = hh; const g2 = cOut.getContext('2d'); g2.drawImage(c, 0, 0, W, y2 + 30, 0, 0, W, y2 + 30); g2.fillStyle = '#151617'; g2.fillRect(0, y2 + 30, W, hh - y2 - 30);
-    g2.fillStyle = '#8a867f'; g2.font = `500 21px ${B}`; g2.textBaseline = 'alphabetic'; g2.fillText('Lifts compare your first logged set to your latest. Late, excused and absent all count against on time.', 56, hh - 28); }
+    g2.fillStyle = '#8a867f'; g2.font = `500 21px ${B}`; g2.textBaseline = 'alphabetic'; g2.fillText('Lifts: your best set in your first 2 weeks of lifting vs your last 2 weeks. Everything is this season.', 56, hh - 28); }
   const blob = await new Promise(r => cOut.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
   const file = new File([blob], x.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-card-' + todayIso() + '.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -3125,7 +3138,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=de993f8e91', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=daa550f520', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
