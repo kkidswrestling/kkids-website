@@ -2040,6 +2040,114 @@ async function shareCard3(id) {
   g.fillStyle = '#8d877e'; g.font = `700 20px ${B}`; g.textAlign = 'center'; g.fillText('NORTHAMPTON WRESTLING \u00b7 KONKRETE KIDS \u00b7 EST. 1945 \u00b7 ' + short(todayIso()).toUpperCase(), W / 2, H - F - 20); g.textAlign = 'left';
   await shareOut(c, 'card-' + (parts.slice(-1)[0] || 'wrestler').toLowerCase().replace(/[^a-z]/g, ''), x.name);
 }
+function teamLeads() {
+  const ids = roster(true).map(r => r.id), all = {}; ids.forEach(i => { all[i] = matchStats(i); });
+  const val = { W: m => m.W, pins: m => m.pins, tf: m => m.tf, maj: m => m.maj, bonus: m => m.bonus, tdF: m => m.tdF, escF: m => m.escF, revF: m => m.revF, nfF: m => m.nfF, p3: m => m.p3n ? m.p3 : null, tp: m => m.tp, fast: m => m.fast ? -m.fast.t : null };
+  const lead = {}; for (const [k, f] of Object.entries(val)) { let best = null; ids.forEach(i => { const v = f(all[i]); if (v !== null && v !== undefined && (best === null || v > best)) best = v; });
+    lead[k] = new Set(best === null || (k !== 'fast' && k !== 'p3' && best <= 0) || (k === 'p3' && best <= 0) ? [] : ids.filter(i => f(all[i]) === best)); }
+  return lead;
+}
+async function shareCard4(id) {
+  const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
+  const M = matchStats(id), LT = liftTrend2(id), LD = leaderData(), TL = teamLeads(), lead = k => TL[k] && TL[k].has(id), tied = k => TL[k] && TL[k].size > 1;
+  const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['800 60px "Barlow Condensed"', '700 30px "Barlow Condensed"', '700 30px Barlow', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
+  const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif';
+  const OR = '#e2570f', INK = '#151617', MUT = '#6f6a62', RED = '#c62f2c', TILE = '#f3f0eb';
+  const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const [logo, photo] = await Promise.all([img('../assets/img/logo-192.png'), img(headshotFor(id))]);
+  const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '\u2026').width > max) t = t.slice(0, -1); return t + '\u2026'; };
+  const shrinkTo = (t, max, px, weight, fam, min = 18) => { let f = px; g.font = `${weight} ${f}px ${fam}`; while (f > min && g.measureText(t).width > max) { f -= 1; g.font = `${weight} ${f}px ${fam}`; } return f; };
+  const rr = (x0, y0, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, w, h, r); else g.rect(x0, y0, w, h); };
+  const star = (cx, cy, r, col) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .45 : r; g.lineTo(cx + rad * Math.cos(a), cy + rad * Math.sin(a)); } g.closePath(); g.fillStyle = col; g.fill(); };
+  const F = 22, HH = 760;
+  g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H);
+  g.save(); rr(F, F, W - 2 * F, H - 2 * F, 28); g.clip();
+  // HERO
+  const hg = g.createLinearGradient(0, 0, 0, HH); hg.addColorStop(0, '#2b2d31'); hg.addColorStop(1, '#0e0f10'); g.fillStyle = hg; g.fillRect(0, 0, W, HH);
+  g.fillStyle = 'rgba(255,255,255,.05)'; for (let yy = 330; yy < HH; yy += 18) for (let xx = 30; xx < 380; xx += 18) { const r = 1 + 3.2 * (yy - 330) / (HH - 330) * (1 - xx / 420); if (r > .6) { g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); } }
+  const slash = (x0, w, a) => { g.fillStyle = `rgba(226,87,15,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + w, 0); g.lineTo(x0 + w - 480, HH); g.lineTo(x0 - 480, HH); g.closePath(); g.fill(); };
+  slash(520, 90, .22); slash(640, 24, .14);
+  if (photo) { const bx = 330, by = F, bw = W - F - bx, bh = HH - by; const sc = Math.max(bw / photo.width, bh / photo.height); const dw = photo.width * sc;
+    g.save(); g.beginPath(); g.moveTo(bx + 90, by); g.lineTo(bx + bw, by); g.lineTo(bx + bw, by + bh); g.lineTo(bx, by + bh); g.closePath(); g.clip();
+    g.drawImage(photo, bx + (bw - dw) / 2, by, dw, photo.height * sc);
+    const fl = g.createLinearGradient(bx, 0, bx + 220, 0); fl.addColorStop(0, 'rgba(14,15,16,.95)'); fl.addColorStop(1, 'rgba(14,15,16,0)'); g.fillStyle = fl; g.fillRect(bx, by, 220, bh); g.restore();
+    g.fillStyle = OR; g.beginPath(); g.moveTo(bx + 90, by); g.lineTo(bx + 100, by); g.lineTo(bx + 10, by + bh); g.lineTo(bx, by + bh); g.closePath(); g.fill(); }
+  else if (logo) { g.save(); g.globalAlpha = .16; g.drawImage(logo, 420, 60, 540, 540); g.restore(); }
+  const shine = g.createLinearGradient(200, 0, 760, HH); shine.addColorStop(0, 'rgba(255,255,255,0)'); shine.addColorStop(.48, 'rgba(255,255,255,.07)'); shine.addColorStop(.52, 'rgba(255,255,255,.11)'); shine.addColorStop(.56, 'rgba(255,255,255,0)'); g.fillStyle = shine; g.fillRect(0, 0, W, HH);
+  const bot = g.createLinearGradient(0, HH - 320, 0, HH); bot.addColorStop(0, 'rgba(12,12,13,0)'); bot.addColorStop(.55, 'rgba(12,12,13,.82)'); bot.addColorStop(1, 'rgba(12,12,13,.97)'); g.fillStyle = bot; g.fillRect(0, HH - 320, W, 320);
+  if (logo) g.drawImage(logo, 56, 52, 120, 120);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = `800 34px ${D}`; g.fillText('2026\u201327', 60, 222); g.fillStyle = OR; g.fillText('NORTHAMPTON', 60, 258);
+  const wt = String(x.wt || '').replace(/[^0-9]/g, '');
+  if (wt) { g.fillStyle = OR; g.font = `800 140px ${D}`; g.fillText(wt, 54, 386); g.fillStyle = '#fff'; g.font = `700 30px ${D}`; g.fillText('POUNDS', 60, 424); }
+  const gr = parseInt(x.grade, 10); const cls = gr >= 9 && gr <= 12 ? 2027 + (12 - gr) : null;
+  const tags = [x.level ? String(x.level).toUpperCase() : '', cls ? 'CLASS OF ' + cls : ''].filter(Boolean);
+  let tx = 58; tags.forEach(t => { g.font = `800 26px ${D}`; const tw = g.measureText(t).width + 28; rr(tx, 454, tw, 40, 20); g.fillStyle = 'rgba(255,255,255,.13)'; g.fill(); g.fillStyle = '#fff'; g.fillText(t, tx + 14, 483); tx += tw + 10; });
+  const order = roster(true).map(r => r.id), no = order.indexOf(id) + 1;
+  if (no) { const lab = 'No. ' + String(no).padStart(2, '0'); g.font = `800 28px ${D}`; const lw = g.measureText(lab).width + 30; rr(W - F - 24 - lw, F + 22, lw, 44, 22); g.fillStyle = 'rgba(10,10,11,.72)'; g.fill(); g.fillStyle = '#fff'; g.fillText(lab, W - F - 24 - lw + 15, F + 54); }
+  const parts = String(x.name).trim().split(/\s+/), first = parts[0].toUpperCase(), last = parts.slice(1).join(' ').toUpperCase() || first;
+  g.fillStyle = OR; g.font = `700 48px ${D}`; if (parts.length > 1) g.fillText(first, 62, HH - 160);
+  g.save(); g.translate(58, HH - 34); g.transform(1, 0, -0.16, 1, 0, 0); shrinkTo(last, W - 160, 160, 800, D, 60); g.fillStyle = '#fff'; g.fillText(last, 0, 0); g.restore();
+  // RECORD BAND (black)
+  g.fillStyle = OR; g.fillRect(0, HH, W, 8);
+  const RB = 184; g.fillStyle = '#121314'; g.fillRect(0, HH + 8, W, RB);
+  let y = HH + 8; const X0 = 62, XW = W - 124;
+  g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('VARSITY RECORD', X0, y + 46);
+  if (lead('W')) { g.font = `800 28px ${D}`; const lx = X0 + g.measureText('VARSITY RECORD').width + 20; star(lx + 12, y + 36, 13, OR); g.fillStyle = '#fff'; g.font = `800 24px ${D}`; g.fillText(tied('W') ? 'TIED FOR MOST WINS ON THE TEAM' : 'MOST WINS ON THE TEAM', lx + 32, y + 45); }
+  g.fillStyle = '#fff'; g.font = `800 120px ${D}`; const rec = `${M.W}\u2013${M.L}`; g.fillText(rec, X0 - 4, y + 160); const rw = g.measureText(rec).width;
+  g.fillStyle = '#b9b5ae'; g.font = `700 26px ${D}`; g.fillText('WINS \u2013 LOSSES' + (C.jw + C.jl ? `   \u00b7   JV ${C.jw}\u2013${C.jl}` : ''), X0 + rw + 18, y + 158);
+  const mini = [[M.n ? Math.round(M.W / M.n * 100) + '%' : '\u2013', 'WIN %', false], [String(M.bonus), 'BONUS WINS', lead('bonus')], [String(M.tp), 'TEAM PTS (DUALS)', lead('tp')]];
+  mini.forEach(([v, l, ld], i) => { const cx = W - X0 - 75 - (2 - i) * 158; g.textAlign = 'center'; g.fillStyle = ld ? OR : '#fff'; g.font = `800 58px ${D}`; g.fillText(v, cx, y + 122); g.fillStyle = '#b9b5ae'; g.font = `700 17px ${B}`; g.fillText(l, cx, y + 152); g.textAlign = 'left'; if (ld) { g.font = `800 58px ${D}`; star(cx + g.measureText(v).width / 2 + 20, y + 80, 11, OR); } });
+  y += RB;
+  // STAT GRID
+  g.fillStyle = '#ffffff'; g.fillRect(0, y, W, H - y);
+  y += 46; g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('SEASON STATS', X0, y); g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText('Varsity matches only', X0 + 168, y - 2); y += 16;
+  const p3 = M.p3n ? (M.p3 > 0 ? '+' : M.p3 < 0 ? '\u2212' : '') + Math.abs(M.p3) : '\u2013';
+  const tiles = [[M.pins, 'Pins', 'pins'], [M.tf, 'Tech falls', 'tf'], [M.maj, 'Major decisions', 'maj'], [M.fast ? M.fast.time : '\u2013', 'Fastest pin', 'fast'],
+    [M.tdF, 'Takedowns', 'tdF'], [M.tdA, 'Taken down'], [M.escF, 'Escapes', 'escF'], [M.revF, 'Reversals', 'revF'],
+    [M.nfF, 'Near falls', 'nfF'], [M.nfA, 'Near falls against'], [M.pinned, 'Times pinned'], [p3, '3rd period +/\u2212', 'p3'],
+    [M.stW, 'Stall warnings'], [M.stP, 'Stall points given up'], [M.caut, 'Cautions'], [M.otW + M.otL ? `${M.otW}\u2013${M.otL}` : '\u2013', 'Overtime W\u2013L']];
+  const tw = (XW - 3 * 12) / 4, th = 96;
+  tiles.forEach(([v, l, k], i) => { const x1 = X0 + (i % 4) * (tw + 12), y1 = y + Math.floor(i / 4) * (th + 12), ld = k && lead(k);
+    rr(x1, y1, tw, th, 14); g.fillStyle = ld ? OR : TILE; g.fill();
+    g.fillStyle = ld ? '#fff' : INK; g.font = `800 52px ${D}`; g.fillText(String(v), x1 + 16, y1 + 56);
+    g.fillStyle = ld ? 'rgba(255,255,255,.9)' : MUT; g.fillText(fit(l.toUpperCase(), tw - 28, `700 17px ${B}`), x1 + 16, y1 + 83);
+    if (ld) { star(x1 + tw - 28, y1 + 24, 13, '#fff'); g.fillStyle = '#fff'; g.font = `800 16px ${D}`; g.textAlign = 'right'; g.fillText(tied(k) ? 'TIED FOR BEST' : 'TEAM BEST', x1 + tw - 46, y1 + 30); g.textAlign = 'left'; } });
+  y += 4 * th + 3 * 12 + 44;
+  // SNAPSHOT row 1: attendance, CrossFit, weight
+  g.fillStyle = OR; g.font = `800 28px ${D}`; g.fillText('SEASON SNAPSHOT', X0, y); y += 16;
+  const A = C.att, miss = A ? A.ex + A.ab : 0, sd = C.sd;
+  const b3 = (XW - 24) / 3, bh = 126;
+  const box3 = (i, title, big, l2, l3, col, ld) => { const x1 = X0 + i * (b3 + 12); rr(x1, y, b3, bh, 14); g.fillStyle = TILE; g.fill();
+    g.fillStyle = OR; g.font = `800 20px ${D}`; g.fillText(title, x1 + 16, y + 30); if (ld) star(x1 + b3 - 26, y + 24, 12, OR);
+    shrinkTo(big, b3 - 32, 44, 800, D, 24); g.fillStyle = col; g.fillText(big, x1 + 16, y + 74);
+    g.fillStyle = col === RED ? RED : MUT; const f2 = shrinkTo(l2, b3 - 32, 19, 600, B, 15); g.fillText(fit(l2, b3 - 32, `600 ${f2}px ${B}`), x1 + 16, y + 100); if (l3) { const f3 = shrinkTo(l3, b3 - 32, 19, 600, B, 15); g.fillText(fit(l3, b3 - 32, `600 ${f3}px ${B}`), x1 + 16, y + 120); } };
+  box3(0, 'ATTENDANCE', A ? `${A.here} of ${A.tot}` : '\u2013', A ? 'practices on time' : 'not marked yet', A ? `Missed ${miss}${miss && A.ex === miss ? ' (excused)' : A.ex ? ` (${A.ex} excused)` : ''} \u00b7 Late ${A.late}` : '', INK, false);
+  box3(1, 'CROSSFIT STANDINGS', sd ? `${ordn(sd.rank)} of ${C.standN}` : '\u2013', sd ? `${sd.pts} points \u00b7 ${C.cf.length} workouts` : 'no CrossFits yet', C.best ? `Best finish: ${ordn(C.best.place)}` : '', INK, sd && sd.rank === 1);
+  const fl = C.flags, byD = Object.entries(fl.reduce((o, f) => { (o[f.d] = o[f.d] || []).push(f.t); return o; }, {}));
+  const fI = fl.slice(-2).map(f => `${short(f.d).replace(/^\w+ /, '')}: ${f.t}`); box3(2, 'MAKING WEIGHT', fl.length ? `${fl.length} issue${fl.length > 1 ? 's' : ''}` : 'Every time', fl.length ? fI[0] : 'made weight at every competition', fl.length > 1 ? fI[1] + (fl.length > 2 ? ` (+${fl.length - 2} more)` : '') : '', fl.length ? RED : INK, false);
+  y += bh + 12;
+  // SNAPSHOT row 2: strength, one column per lift
+  const sh = 140; rr(X0, y, XW, sh, 14); g.fillStyle = TILE; g.fill();
+  g.fillStyle = OR; g.font = `800 20px ${D}`; g.fillText('STRENGTH \u00b7 SEASON BEST SETS', X0 + 16, y + 30);
+  const cw = (XW - 32) / 5;
+  LT.forEach((l, i) => { const x1 = X0 + 16 + i * cw; const top = (LD.lifts[i] || {}).top || []; const strong = top.length && top.some(t => t.id === id && t.ratio === top[0].ratio && t.r === top[0].r);
+    g.fillStyle = MUT; g.font = `700 17px ${B}`; g.fillText(fit(l.name.toUpperCase(), cw - 30, `700 17px ${B}`), x1, y + 62); if (strong) star(x1 + g.measureText(fit(l.name.toUpperCase(), cw - 30, `700 17px ${B}`)).width + 14, y + 56, 10, OR);
+    if (!l.best) { g.fillStyle = MUT; g.font = `700 34px ${D}`; g.fillText('\u2013', x1, y + 104); return; }
+    const big = l.bwLift ? (l.best.w ? `+${l.best.w} lb` : 'Body wt') : `${l.best.w} lb`; shrinkTo(big, cw - 14, 40, 800, D, 24); g.fillStyle = strong ? OR : INK; g.fillText(big, x1, y + 104);
+    g.fillStyle = MUT; g.font = `600 18px ${B}`; g.fillText(`\u00d7 ${l.best.r} reps`, x1, y + 128); });
+  y += sh + 26;
+  // KEY
+  star(X0 + 8, y - 6, 9, OR); g.fillStyle = MUT; shrinkTo('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision  \u00b7  + lb = weight added', XW - 24, 17, 600, B, 13); g.fillText('= best on the team  \u00b7  Bonus win = pin, tech fall or major decision  \u00b7  + lb = weight added', X0 + 24, y);
+  shrinkTo('3rd period +/\u2212 = points you scored in 3rd periods minus points scored on you in 3rd periods', XW, 17, 600, B, 13); g.fillText('3rd period +/\u2212 = points you scored in 3rd periods minus points scored on you in 3rd periods', X0, y + 24);
+  g.restore();
+  // metallic frame + footer
+  const mf = g.createLinearGradient(0, 0, W, H); ['#c84a0c', '#ffb47a', '#e2570f', '#ffd7b0', '#e2570f', '#b9420a'].forEach((cst, i, a) => mf.addColorStop(i / (a.length - 1), cst));
+  g.strokeStyle = mf; g.lineWidth = 7; rr(F + 7, F + 7, W - 2 * F - 14, H - 2 * F - 14, 22); g.stroke();
+  g.fillStyle = '#8d877e'; g.font = `700 18px ${B}`; g.textAlign = 'center'; g.fillText('NORTHAMPTON WRESTLING \u00b7 KONKRETE KIDS \u00b7 EST. 1945 \u00b7 STATS THROUGH ' + short(todayIso()).toUpperCase(), W / 2, H - F - 20); g.textAlign = 'left';
+  await shareOut(c, 'card-' + (parts.slice(-1)[0] || 'wrestler').toLowerCase().replace(/[^a-z]/g, ''), x.name);
+}
 async function shareCard2(id) {
   const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
   const first = x.name.split(' ')[0];
@@ -3184,7 +3292,7 @@ document.addEventListener('click', async e => {
   if (act === 'shareboard') { await shareBoard(); return; }
   if (act === 'shareatt') { await shareAtt(); return; }
   if (act === 'sharelifts') { await shareLifts(); return; }
-  if (act === 'wcard') { await shareCard3(t.dataset.id); return; }
+  if (act === 'wcard') { await shareCard4(t.dataset.id); return; }
   if (act === 'wfchip') { const i = $('#wf-text'); if (i) { i.value = t.dataset.t; i.focus(); } return; }
   if (act === 'wfadd') { const id = t.dataset.id, d = ($('#wf-date') || {}).value, txt = (($('#wf-text') || {}).value || '').trim(); if (!d || !txt) { toast('Pick a date and say what happened'); return; }
     const rec = Object.assign({}, st.roster[id]); rec.wflags = (rec.wflags || []).concat({ id: 'f' + Date.now().toString(36), d, t: txt }); st.roster[id] = rec; await write('roster/' + id, rec); render(); toast('Weight issue logged'); return; }
@@ -3288,7 +3396,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=5448f99f98', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=15f18048e1', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
