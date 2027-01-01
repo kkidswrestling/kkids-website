@@ -1877,6 +1877,79 @@ async function shareCard(id) {
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved.');
 }
+function liftTrend(id) {
+  const log = (st.lifts[id] || {}).log || {};
+  return LIFTS.map(([k, name]) => { const bwLift = k === 'chin' || k === 'dip';
+    const ent = Object.keys(log).sort().map(d => { const v = log[d][k]; if (!v) return null; const r = parseFloat(v.r); if (!(r > 0)) return null; const w = parseFloat(v.w) || 0; if (!bwLift && !(w > 0)) return null; return { d, w, r }; }).filter(Boolean);
+    if (!ent.length) return { name, bwLift, n: 0 };
+    const a = ent[0], b = ent[ent.length - 1]; let dir = 0, chg = '';
+    if (ent.length > 1) { if (b.w !== a.w) { dir = Math.sign(b.w - a.w); chg = (b.w > a.w ? '+' : '\u2212') + Math.abs(b.w - a.w) + ' lbs'; } else if (b.r !== a.r) { dir = Math.sign(b.r - a.r); chg = (b.r > a.r ? '+' : '\u2212') + Math.abs(b.r - a.r) + ' reps'; } else chg = 'same'; }
+    return { name, bwLift, n: ent.length, a, b, dir, chg }; });
+}
+async function shareCard2(id) {
+  const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
+  const first = x.name.split(' ')[0];
+  const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['800 60px "Barlow Condensed"', '700 30px Barlow', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
+  const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif', OR = '#e2570f', RED = '#ff6b6b', GRN = '#4cc38a', AMB = '#f5b83d', MUT = '#b3aea6', TXT = '#e9e6e1';
+  const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const line = (t, y, font, col, x0 = 56, max = W - 112) => { g.fillStyle = col; g.fillText(fit(t, max, font), x0, y); };
+  g.fillStyle = '#151617'; g.fillRect(0, 0, W, H); g.fillStyle = OR; g.fillRect(0, 0, W, 10);
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/img/logo-192.png'; });
+  if (logo) g.drawImage(logo, 56, 44, 112, 112);
+  g.textBaseline = 'alphabetic'; line(x.name.toUpperCase(), 110, `800 66px ${D}`, '#fff', 190, W - 246);
+  line([x.wt ? x.wt + ' lbs' : '', x.level || '', 'Season check-in \u00b7 ' + short(todayIso())].filter(Boolean).join(' \u00b7 '), 150, `500 28px ${B}`, '#b9b5ae', 192, W - 248);
+  let y = 198;
+  const sect = (title, verdict, col) => { g.fillStyle = '#222427'; g.fillRect(40, y, W - 80, 4); y += 44; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText(title.toUpperCase(), 56, y); y += 50; line(verdict, y, `800 46px ${D}`, col); y += 44; };
+  const t = C.t;
+  // MATCHES
+  sect('Matches', t.n ? `You've won ${t.W} of ${t.n} varsity matches` : 'No varsity matches yet', '#fff');
+  if (t.n) { const bits = []; if (t.falls) bits.push(`${t.falls} by pin`); if (t.bonus - t.falls > 0) bits.push(`${t.bonus - t.falls} by tech fall or major`); line((bits.length ? bits.join(' \u00b7 ') + ' \u00b7 ' : '') + `Takedowns: you scored ${t.tdF}, gave up ${t.tdA}`, y, `500 27px ${B}`, TXT); y += 38;
+    line(`Escapes: you got ${t.escF}, they got ${t.escA} \u00b7 Near falls: you scored ${t.nfF}, gave up ${t.nfA}` + (C.jw + C.jl ? ` \u00b7 JV: won ${C.jw} of ${C.jw + C.jl}` : ''), y, `500 25px ${B}`, MUT); y += 24; }
+  else if (C.jw + C.jl) { line(`JV: won ${C.jw} of ${C.jw + C.jl}`, y, `500 27px ${B}`, TXT); y += 24; }
+  // WEIGHT
+  const cls = C.cls, lw = C.wis[C.wis.length - 1], fw = C.wis[0];
+  const lastOver = lw && cls ? +lw.w > cls * (1 + flagPct(lw.d) / 100) : false;
+  const wv = C.flags.length ? [`${C.flags.length} weight issue${C.flags.length > 1 ? 's' : ''} this season`, RED] : lastOver ? ['Over the practice limit last weigh-in', AMB] : lw ? ['On track', GRN] : ['No weigh-ins yet', MUT];
+  sect('Weight', wv[0], wv[1]);
+  if (C.wis.length) { line(`Started ${fw.w} (${short(fw.d).replace(/^\w+ /, '')}) \u2192 now ${lw.w} (${short(lw.d).replace(/^\w+ /, '')})` + (C.wis.length > 1 ? `: ${(+lw.w - +fw.w) >= 0 ? 'up' : 'down'} ${Math.abs(+lw.w - +fw.w).toFixed(1)} lbs` : '') + (cls ? ` \u00b7 your class: ${x.wt}` : ''), y, `500 27px ${B}`, TXT); y += 18;
+    if (C.wis.length > 1) { const ch = 150, x0 = 56, cw = W - 112; const ws = C.wis.map(w => +w.w).concat(cls ? [cls] : []); let lo = Math.min(...ws) - 1, hi = Math.max(...ws) + 1; const Y = v => y + 14 + ch - (v - lo) / (hi - lo) * ch; const X = i => x0 + 20 + i * (cw - 40) / (C.wis.length - 1);
+      g.fillStyle = '#1d1f22'; g.fillRect(x0, y + 4, cw, ch + 20);
+      if (cls) { g.strokeStyle = OR; g.lineWidth = 2; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(x0, Y(cls)); g.lineTo(x0 + cw, Y(cls)); g.stroke(); g.setLineDash([]); g.fillStyle = OR; g.font = `700 22px ${B}`; g.fillText(`${x.wt} class`, x0 + 10, Y(cls) - 8); }
+      g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); C.wis.forEach((w, i) => { i ? g.lineTo(X(i), Y(+w.w)) : g.moveTo(X(i), Y(+w.w)); }); g.stroke();
+      const fd = new Set(C.flags.map(f => f.d)); C.wis.forEach((w, i) => { g.fillStyle = fd.has(w.d) ? RED : '#fff'; g.beginPath(); g.arc(X(i), Y(+w.w), fd.has(w.d) ? 9 : 5, 0, 7); g.fill(); });
+      y += ch + 40; } else y += 18;
+    y += 18; }
+  if (C.flags.length) { C.flags.slice(-3).forEach(f => { line(`\u2715 ${short(f.d)}${evTitle(f.d) ? ' \u00b7 ' + evTitle(f.d) : ''}: ${f.t}`, y + 8, `700 27px ${B}`, RED); y += 40; }); y += 4; }
+  if (x.minWt) { line(`Lowest weight you're certified for: ${x.minWt}`, y + 6, `500 24px ${B}`, MUT); y += 20; }
+  // ATTENDANCE
+  const A = C.att; const ap = A ? A.pct : null;
+  const av = !A ? ['No practices marked yet', MUT] : ap >= 1 ? ['Every practice, on time', GRN] : ap >= .9 ? ['Reliable', GRN] : ap >= .8 ? ['Inconsistent', AMB] : ['Not reliable', RED];
+  sect('Reliability', av[0], av[1]);
+  if (A) { line(`On time for ${A.here} of ${A.tot} practices` + (A.rank ? ` \u00b7 ${ordn(A.rank)} of ${C.attOf} on the team` : ''), y, `500 27px ${B}`, TXT); y += 38;
+    line([A.late ? `Late ${A.late}` : '', A.ex ? `Excused ${A.ex}` : '', A.ab ? `Absent ${A.ab}` : ''].filter(Boolean).join(' \u00b7 ') || 'Never late, never missed', y, `500 25px ${B}`, MUT); y += 24; }
+  // CROSSFIT
+  const full = C.cf.filter(z => !z.mod); const avgPct = full.length ? full.reduce((s2, z) => s2 + (z.n > 1 ? (z.place - 1) / (z.n - 1) : 0), 0) / full.length : null;
+  const cv = !C.cf.length ? ['No CrossFits yet', MUT] : avgPct === null ? ['Modified every CrossFit so far', AMB] : avgPct <= 1 / 3 ? ['Usually in the top third', GRN] : avgPct <= 2 / 3 ? ['Usually in the middle of the pack', AMB] : ['Usually in the bottom third', RED];
+  sect('CrossFit', cv[0], cv[1]);
+  if (C.cf.length) { line(`${C.cf.length} CrossFit${C.cf.length > 1 ? 's' : ''} \u00b7 ${C.sd ? C.sd.pts : 0} points, ${C.sd ? ordn(C.sd.rank) + ' of ' + C.standN : ''} on the team` + (C.best ? ` \u00b7 best finish ${ordn(C.best.place)}` : ''), y, `500 27px ${B}`, TXT); y += 38;
+    line('Recent: ' + C.cf.slice(-4).map(z => `${short(z.d).replace(/^\w+ /, '')} ${z.mod ? 'modified' : ordn(z.place) + ' of ' + z.n}`).join(' \u00b7 '), y, `500 25px ${B}`, MUT); y += 24; }
+  // LIFTING
+  const LT = liftTrend(id); const cmp = LT.filter(l => l.n > 1), up = cmp.filter(l => l.dir > 0).length;
+  const lv = !LT.some(l => l.n) ? ['No lifts logged yet', MUT] : !cmp.length ? ['First lifts logged: next time shows your progress', MUT] : [`Stronger in ${up} of ${cmp.length} lift${cmp.length > 1 ? 's' : ''}`, up === cmp.length ? GRN : up >= cmp.length / 2 ? AMB : RED];
+  sect('Strength', lv[0], lv[1]);
+  const sv = e => e.w > 0 ? `${e.w} lbs \u00d7 ${e.r}` : `${e.r} reps`;
+  const rh = Math.min(54, Math.floor((H - 74 - y) / LT.length));
+  LT.forEach((l, i) => { const ry = y + 8 + i * rh + rh * .6; g.fillStyle = '#fff'; g.font = `600 27px ${B}`; g.fillText(l.name, 56, ry);
+    if (!l.n) { g.fillStyle = MUT; g.font = `500 25px ${B}`; g.fillText('not logged', 330, ry); return; }
+    g.fillStyle = TXT; g.font = `500 26px ${B}`; g.fillText(l.n > 1 ? `${sv(l.a)}  \u2192  ${sv(l.b)}` : `${sv(l.b)} (first time)`, 330, ry);
+    if (l.n > 1) { g.textAlign = 'right'; g.fillStyle = l.dir > 0 ? GRN : l.dir < 0 ? RED : MUT; g.font = `800 30px ${D}`; g.fillText((l.dir > 0 ? '\u25b2 ' : l.dir < 0 ? '\u25bc ' : '') + l.chg, W - 56, ry); g.textAlign = 'left'; } });
+  g.fillStyle = '#8a867f'; g.font = `500 21px ${B}`; g.fillText('Lifts compare your first logged set to your latest. Late, excused and absent all count against on time.', 56, H - 28);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (!blob) { toast('Couldn\u2019t make the image on this device.'); return; }
+  const file = new File([blob], x.name.toLowerCase().replace(/[^a-z]+/g, '-') + '-card-' + todayIso() + '.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: x.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Card saved.');
+}
 async function shareBoard() {
   const L = leaderData(); const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { await Promise.all(['800 60px "Barlow Condensed"', '700 36px "Barlow Condensed"', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
@@ -2936,7 +3009,7 @@ document.addEventListener('click', async e => {
   if (act === 'attnoteclear') { attNoteOpen = null; await saveAttNote(t.dataset.id, ''); render(); return; }
   if (act === 'shareboard') { await shareBoard(); return; }
   if (act === 'shareatt') { await shareAtt(); return; }
-  if (act === 'wcard') { await shareCard(t.dataset.id); return; }
+  if (act === 'wcard') { await shareCard2(t.dataset.id); return; }
   if (act === 'wfchip') { const i = $('#wf-text'); if (i) { i.value = t.dataset.t; i.focus(); } return; }
   if (act === 'wfadd') { const id = t.dataset.id, d = ($('#wf-date') || {}).value, txt = (($('#wf-text') || {}).value || '').trim(); if (!d || !txt) { toast('Pick a date and say what happened'); return; }
     const rec = Object.assign({}, st.roster[id]); rec.wflags = (rec.wflags || []).concat({ id: 'f' + Date.now().toString(36), d, t: txt }); st.roster[id] = rec; await write('roster/' + id, rec); render(); toast('Weight issue logged'); return; }
@@ -3040,7 +3113,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=b14325c221', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=ea7bc05003', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
