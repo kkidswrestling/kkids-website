@@ -1937,6 +1937,109 @@ function liftGrowth() {
     return { k, name, bwLift, ready, top: rows.slice(0, 3), all: rows }; });
 }
 function cardTheme() { let k = ''; try { k = localStorage.getItem('kk_card_theme') || ''; } catch (e) {} return CARD_THEMES[k] || CARD_THEMES[DATA.cardTheme] || CARD_THEMES.dark; }
+const HEADSHOTS = {"ballard": "roster-gabe-ballard-2026-27", "bara": "roster-rocco-bara-2026-27", "chlebove": "roster-carter-chlebove-2026-27", "derhammer": "roster-mason-derhammer-2026-27", "evangelista": "roster-ramond-evangelista-2026-27", "gieske": "roster-levi-gieske-2026-27", "glykas": "roster-davi-glykas-2026-27", "hartzell": "roster-zach-hartzell-2026-27", "kirk": "roster-jeyhis-kirk-2026-27", "labbadia": "roster-giuliano-labbadia-2026-27", "lucascollis": "roster-jayce-lucas-collis-2026-27", "noe": "roster-logan-noe-2026-27", "ogrady": "roster-riggins-ogrady-2026-27", "roll": "roster-evan-roll-2026-27", "rusnock": "roster-logan-rusnock-2026-27", "santana": "roster-johan-santana-2026-27", "schoeneberger": "roster-ben-schoeneberger-2026-27", "shibla": "roster-ashton-shibla-2026-27", "silfies": "roster-joshua-silfies-2026-27", "small": "roster-joell-small-2026-27", "strauss": "roster-cade-strauss-2026-27", "virella": "roster-yadiel-virella-2026-27", "wambold": "roster-robert-wambold-2026-27", "wenrich": "roster-brayden-wenrich-2026-27"};
+function headshotFor(id) { const x = st.roster[id] || {}; const last = String(x.name || '').trim().split(/\s+/).slice(1).join('').toLowerCase().replace(/[^a-z]/g, ''); return HEADSHOTS[last] ? '../assets/img/photos/' + HEADSHOTS[last] + '.jpg' : ''; }
+function matchStats(id) {
+  const bs = allBouts().filter(b => b.w === id && b.res);
+  const s = { W: 0, L: 0, n: bs.length, pins: 0, pinned: 0, tf: 0, maj: 0, bonus: 0, fast: null, tdF: 0, tdA: 0, escF: 0, escA: 0, revF: 0, revA: 0, nfF: 0, nfA: 0, p3: 0, p3n: 0, stW: 0, stP: 0, caut: 0, tp: 0, otW: 0, otL: 0 };
+  bs.forEach(b => { const win = b.res === 'W', e = eventById(b.ev) || {};
+    if (win) { s.W++; if (BONUS.includes(b.how)) s.bonus++; } else if (b.res === 'L') s.L++;
+    if (win && b.how === 'Fall') { s.pins++; const t = secs(b.time || ''); if (t && (!s.fast || t < s.fast.t)) s.fast = { t, time: b.time }; }
+    if (!win && b.how === 'Fall') s.pinned++;
+    if (win && b.how === 'Tech fall') s.tf++; if (win && b.how === 'Major') s.maj++;
+    ['tdF', 'tdA', 'escF', 'escA', 'revF', 'revA', 'nfF', 'nfA'].forEach(k => { s[k] += +b[k] || 0; });
+    let x = null;
+    if (b.live) { const m = elimDoc(b.date); const eb = m && m.em && m.em[b.id]; if (eb && eb.res) { const r = sheetRow(eb); x = { p3: eb.res.how === 'Forfeit' ? null : +r[13] || 0, stW: +r[14] || 0, stP: +r[15] || 0, caut: +r[16] || 0, ot: (eb.res.pi || 0) >= 3 }; } }
+    if (!x) x = { p3: b.p3 !== undefined && b.p3 !== '' && b.p3 !== null ? +b.p3 : null, stW: +b.stW || 0, stP: +b.stP || 0, caut: +b.caut || 0, ot: !!b.ot };
+    if (x.p3 !== null && !isNaN(x.p3)) { s.p3 += x.p3; s.p3n++; }
+    s.stW += x.stW; s.stP += x.stP; s.caut += x.caut; if (x.ot) { if (win) s.otW++; else s.otL++; }
+    if (win && !/Tournament/i.test(e.kind || '')) s.tp += TEAMPTS[b.how === 'Inj/DQ' ? 'DQ' : b.how] || 0; });
+  return s;
+}
+async function shareCard3(id) {
+  const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
+  const M = matchStats(id); const LT = liftTrend2(id);
+  const W = 1080, H = 1920; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await Promise.all(['800 60px "Barlow Condensed"', '700 30px "Barlow Condensed"', '700 30px Barlow', '600 30px Barlow', '500 26px Barlow'].map(f => document.fonts.load(f))); } catch (e) {}
+  const D = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = 'Barlow, Arial, sans-serif';
+  const OR = '#e2570f', INK = '#151617', MUT = '#6f6a62', RED = '#c62f2c', TILE = '#f3f0eb';
+  const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const [logo, photo] = await Promise.all([img('../assets/img/logo-192.png'), img(headshotFor(id))]);
+  const fit = (t, max, font) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '\u2026').width > max) t = t.slice(0, -1); return t + '\u2026'; };
+  const shrink = (t, max, px, weight, fam) => { let f = px; g.font = `${weight} ${f}px ${fam}`; while (f > 20 && g.measureText(t).width > max) { f -= 2; g.font = `${weight} ${f}px ${fam}`; } return f; };
+  const rr = (x0, y0, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, w, h, r); else g.rect(x0, y0, w, h); };
+  const F = 22, IX = F, IW = W - 2 * F, HH = 790; // frame, inner x/width, hero height
+  // frame
+  g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, W, H);
+  g.save(); rr(IX, F, IW, H - 2 * F, 26); g.clip();
+  // hero
+  const hg = g.createLinearGradient(0, 0, 0, HH); hg.addColorStop(0, '#2a2c30'); hg.addColorStop(1, '#0f1011'); g.fillStyle = hg; g.fillRect(0, 0, W, HH);
+  const slash = (x0, w, a) => { g.fillStyle = `rgba(226,87,15,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + w, 0); g.lineTo(x0 + w - 520, HH); g.lineTo(x0 - 520, HH); g.closePath(); g.fill(); };
+  slash(520, 90, .22); slash(640, 24, .14);
+  const wt = String(x.wt || '').replace(/[^0-9]/g, '');
+  if (wt) { g.save(); g.font = `800 560px ${D}`; g.textAlign = 'right'; g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,.10)'; g.strokeText(wt, W - 30, 640); g.restore(); }
+  if (photo) { const bx = 330, by = F, bw = W - F - bx, bh = HH - by; const sc = Math.max(bw / photo.width, bh / photo.height); const dw = photo.width * sc, dh = photo.height * sc;
+    g.save(); g.beginPath(); g.moveTo(bx + 90, by); g.lineTo(bx + bw, by); g.lineTo(bx + bw, by + bh); g.lineTo(bx, by + bh); g.closePath(); g.clip();
+    g.drawImage(photo, bx + (bw - dw) / 2, by, dw, dh);
+    const fl = g.createLinearGradient(bx, 0, bx + 220, 0); fl.addColorStop(0, 'rgba(15,16,17,.95)'); fl.addColorStop(1, 'rgba(15,16,17,0)'); g.fillStyle = fl; g.fillRect(bx, by, 220, bh);
+    g.restore(); g.fillStyle = OR; g.beginPath(); g.moveTo(bx + 90, by); g.lineTo(bx + 100, by); g.lineTo(bx + 10, by + bh); g.lineTo(bx, by + bh); g.closePath(); g.fill(); }
+  if (!photo && logo) { g.save(); g.globalAlpha = .16; g.drawImage(logo, 420, 70, 560, 560); g.restore(); }
+  const bot = g.createLinearGradient(0, HH - 330, 0, HH); bot.addColorStop(0, 'rgba(12,12,13,0)'); bot.addColorStop(.55, 'rgba(12,12,13,.82)'); bot.addColorStop(1, 'rgba(12,12,13,.97)'); g.fillStyle = bot; g.fillRect(0, HH - 330, W, 330);
+  if (logo) g.drawImage(logo, 58, 58, 124, 124);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = '#fff'; g.font = `800 36px ${D}`; g.fillText('2026\u201327', 60, 236); g.fillStyle = OR; g.fillText('NORTHAMPTON', 60, 274);
+  if (wt) { g.fillStyle = OR; g.font = `800 150px ${D}`; g.fillText(wt, 56, 410); g.fillStyle = '#fff'; g.font = `700 34px ${D}`; g.fillText('POUNDS', 62, 452); }
+  const tags = [x.level ? String(x.level).toUpperCase() : '', x.grade ? 'GRADE ' + x.grade : ''].filter(Boolean);
+  let tx = 58; tags.forEach(t => { g.font = `800 28px ${D}`; const tw = g.measureText(t).width + 28; rr(tx, 486, tw, 42, 21); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); g.fillStyle = '#fff'; g.fillText(t, tx + 14, 516); tx += tw + 10; });
+  const parts = String(x.name).trim().split(/\s+/), first = parts[0].toUpperCase(), last = parts.slice(1).join(' ').toUpperCase() || first;
+  g.fillStyle = OR; g.font = `700 52px ${D}`; g.fillText(parts.length > 1 ? first : '', 60, HH - 166);
+  const lf = shrink(last, IW - 80, 160, 800, D); g.fillStyle = '#fff'; g.fillText(last, 54, HH - 38);
+  g.fillStyle = OR; g.fillRect(0, HH, W, 12);
+  // body
+  g.fillStyle = '#ffffff'; g.fillRect(0, HH + 12, W, H - HH - 12);
+  const X0 = 62, XW = W - 124;
+  // record band
+  let y = HH + 12;
+  g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText('VARSITY RECORD', X0, y + 50);
+  g.fillStyle = INK; g.font = `800 140px ${D}`; const rec = `${M.W}\u2013${M.L}`; g.fillText(rec, X0 - 4, y + 180); const rw = g.measureText(rec).width;
+  if (C.jw + C.jl) { g.fillStyle = MUT; g.font = `700 30px ${D}`; g.fillText(`JV ${C.jw}\u2013${C.jl}`, X0 + rw + 14, y + 180); }
+  const mini = [[M.n ? Math.round(M.W / M.n * 100) + '%' : '\u2013', 'WIN %'], [M.W ? Math.round(M.bonus / M.W * 100) + '%' : '\u2013', 'BONUS WINS'], [String(M.tp), 'DUAL TEAM PTS']];
+  const mx = W - X0 - 3 * 150 - 2 * 14; mini.forEach(([v, l], i) => { const x1 = mx + i * 164; g.fillStyle = INK; g.font = `800 64px ${D}`; g.textAlign = 'center'; g.fillText(v, x1 + 75, y + 156); g.fillStyle = MUT; g.font = `700 19px ${B}`; g.fillText(l, x1 + 75, y + 184); g.textAlign = 'left'; });
+  y += 210; g.fillStyle = '#ebe7e0'; g.fillRect(X0, y, XW, 3);
+  // stat grid
+  y += 46; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText('SEASON STATS', X0, y); y += 16;
+  const p3 = M.p3n ? (M.p3 > 0 ? '+' : M.p3 < 0 ? '\u2212' : '') + Math.abs(M.p3) : '\u2013';
+  const tiles = [[M.pins, 'Pins', 1], [M.tf, 'Tech falls', 1], [M.maj, 'Majors', 1], [M.fast ? M.fast.time : '\u2013', 'Fastest fall', 1],
+    [M.tdF, 'Takedowns'], [M.tdA, 'Taken down'], [M.escF, 'Escapes'], [M.revF, 'Reversals'],
+    [M.nfF, 'Near falls'], [M.pinned, 'Times pinned'], [p3, '3rd period +/\u2212'], [M.otW + M.otL ? `${M.otW}\u2013${M.otL}` : '\u2013', 'Overtime'],
+    [M.stW, 'Stall warnings'], [M.stP, 'Stall points'], [M.caut, 'Cautions'], [M.nfA, 'Near falls against']];
+  const tw = (XW - 3 * 14) / 4, th = 100;
+  tiles.forEach(([v, l, hot], i) => { const x1 = X0 + (i % 4) * (tw + 14), y1 = y + Math.floor(i / 4) * (th + 12);
+    rr(x1, y1, tw, th, 14); g.fillStyle = hot ? '#fff1e8' : TILE; g.fill(); if (hot) { g.fillStyle = OR; g.fillRect(x1 + 14, y1, tw - 28, 5); }
+    g.fillStyle = hot ? OR : INK; g.font = `800 54px ${D}`; g.fillText(String(v), x1 + 18, y1 + 58); g.fillStyle = MUT; g.fillText(fit(l.toUpperCase(), tw - 30, `700 18px ${B}`), x1 + 18, y1 + 86); });
+  y += 4 * th + 3 * 12 + 24; g.fillStyle = '#ebe7e0'; g.fillRect(X0, y, XW, 3);
+  // snapshot
+  y += 46; g.fillStyle = OR; g.font = `800 30px ${D}`; g.fillText('SEASON SNAPSHOT', X0, y); y += 16;
+  const A = C.att, miss = A ? A.ex + A.ab : 0, pl = n => n === 1 ? 'practice' : 'practices';
+  const sd = C.sd, lifts = LT.filter(l => l.best), SH = { 'Chin-up': 'Chin', 'Shoulder press': 'Press', 'Dip': 'Dip', 'Front squat': 'Squat', 'Deadlift': 'Deadlift' };
+  const lv = l => l.bwLift ? (l.best.w ? `+${l.best.w}\u00d7${l.best.r}` : `BW\u00d7${l.best.r}`) : `${l.best.w}\u00d7${l.best.r}`;
+  const boxes = [
+    ['ATTENDANCE', A ? `On time ${A.here} of ${A.tot}` : 'Not marked yet', A ? [miss ? `Missed ${miss}` + (A.ex === miss ? ', excused' : A.ex ? ` (${A.ex} excused)` : '') : 'Missed 0', `late ${A.late}`].join(' \u00b7 ') : '', INK],
+    ['CROSSFIT', sd ? `${sd.pts} pts \u00b7 ${ordn(sd.rank)} of ${C.standN}` : 'No CrossFits yet', C.cf.length ? `${C.cf.length} workouts` + (C.best ? ` \u00b7 best finish ${ordn(C.best.place)}` : '') : '', INK],
+    ['STRENGTH \u00b7 SEASON BESTS', lifts.length ? lifts.slice(0, 3).map(l => `${SH[l.name] || l.name} ${lv(l)}`).join('  ') : 'No lifts logged yet', lifts.slice(3).map(l => `${SH[l.name] || l.name} ${lv(l)}`).join('  '), INK],
+    ['WEIGHT', C.flags.length ? `${C.flags.length} weight issue${C.flags.length > 1 ? 's' : ''}` : 'No weight issues', C.flags.length ? Object.entries(C.flags.reduce((o, f) => { (o[f.d] = o[f.d] || []).push(f.t); return o; }, {})).map(([d, ts]) => `${short(d).replace(/^\w+ /, '')}: ${ts.join(', ')}`).join(' \u00b7 ') : 'Made weight at every competition', C.flags.length ? RED : INK]];
+  const bw2 = (XW - 14) / 2, bh2 = 116;
+  boxes.forEach(([t, l1, l2, col], i) => { const x1 = X0 + (i % 2) * (bw2 + 14), y1 = y + Math.floor(i / 2) * (bh2 + 12);
+    rr(x1, y1, bw2, bh2, 14); g.fillStyle = TILE; g.fill();
+    g.fillStyle = OR; g.font = `800 22px ${D}`; g.fillText(t, x1 + 18, y1 + 32);
+    const f1 = shrink(l1, bw2 - 36, 34, 800, D); g.fillStyle = col; g.fillText(l1, x1 + 18, y1 + 70);
+    if (l2) { g.fillStyle = col === RED ? RED : MUT; let f2 = 21; g.font = `600 ${f2}px ${B}`; while (f2 > 15 && g.measureText(l2).width > bw2 - 36) { f2--; g.font = `600 ${f2}px ${B}`; } g.fillText(fit(l2, bw2 - 36, `600 ${f2}px ${B}`), x1 + 18, y1 + 100); } });
+  g.restore();
+  // frame line + footer
+  g.strokeStyle = OR; g.lineWidth = 3; rr(IX + 8, F + 8, IW - 16, H - 2 * F - 16, 20); g.stroke();
+  g.fillStyle = '#8d877e'; g.font = `700 20px ${B}`; g.textAlign = 'center'; g.fillText('NORTHAMPTON WRESTLING \u00b7 KONKRETE KIDS \u00b7 EST. 1945 \u00b7 ' + short(todayIso()).toUpperCase(), W / 2, H - F - 20); g.textAlign = 'left';
+  await shareOut(c, 'card-' + (parts.slice(-1)[0] || 'wrestler').toLowerCase().replace(/[^a-z]/g, ''), x.name);
+}
 async function shareCard2(id) {
   const C = cardData(id); const x = C.x; if (!x.name) { toast('Wrestler not found'); return; }
   const first = x.name.split(' ')[0];
@@ -3081,7 +3184,7 @@ document.addEventListener('click', async e => {
   if (act === 'shareboard') { await shareBoard(); return; }
   if (act === 'shareatt') { await shareAtt(); return; }
   if (act === 'sharelifts') { await shareLifts(); return; }
-  if (act === 'wcard') { await shareCard2(t.dataset.id); return; }
+  if (act === 'wcard') { await shareCard3(t.dataset.id); return; }
   if (act === 'wfchip') { const i = $('#wf-text'); if (i) { i.value = t.dataset.t; i.focus(); } return; }
   if (act === 'wfadd') { const id = t.dataset.id, d = ($('#wf-date') || {}).value, txt = (($('#wf-text') || {}).value || '').trim(); if (!d || !txt) { toast('Pick a date and say what happened'); return; }
     const rec = Object.assign({}, st.roster[id]); rec.wflags = (rec.wflags || []).concat({ id: 'f' + Date.now().toString(36), d, t: txt }); st.roster[id] = rec; await write('roster/' + id, rec); render(); toast('Weight issue logged'); return; }
@@ -3185,7 +3288,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLayer()
 let SEED = null;
 const b64u = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function openSeason(k) {
-  const enc = await (await fetch('season.json?v=185275c1e2', { cache: 'no-cache' })).json();
+  const enc = await (await fetch('season.json?v=5448f99f98', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64u(enc.iv) }, key, b64u(enc.ct));
   return JSON.parse(new TextDecoder().decode(pt));
